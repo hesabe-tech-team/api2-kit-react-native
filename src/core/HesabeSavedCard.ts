@@ -68,13 +68,15 @@ export class HesabeSavedCard {
     // Hesabe sends ids as numbers in some answers and as strings in others.
     const rawId = value['card_id'];
     let id: number;
-    if (typeof rawId === 'number' && Number.isInteger(rawId)) {
+    if (typeof rawId === 'number') {
       id = rawId;
     } else if (typeof rawId === 'string' && /^[+-]?\d+$/.test(rawId)) {
       id = Number.parseInt(rawId, 10);
     } else {
       return undefined;
     }
+    // An id past 2^53 has lost digits as a number, and would charge another card.
+    if (!Number.isSafeInteger(id)) return undefined;
 
     const maskedNumber = value['card_number'];
     const expiryMonth = value['expiry_month'] ?? '';

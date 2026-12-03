@@ -66,6 +66,9 @@ export class HesabeTransaction {
    * Hesabe's whole record as indented JSON, for a developer to read. It holds the
    * customer's name, email and mobile number as your server sent them to Hesabe:
    * keep it out of logs and off the screens your customers see.
+   *
+   * A whole number too large for a JavaScript number shows as its own digits in
+   * quotes: it is never rounded.
    */
   get rawJSON(): string {
     return prettyPrinted(this.record);
@@ -112,11 +115,16 @@ export class HesabeTransaction {
   }
 }
 
-/** Hesabe sends ids as strings in some answers and as numbers in others. */
+/**
+ * Hesabe sends ids as strings in some answers and as numbers in others. A number
+ * past 2^53 has already lost digits by the time it is a JavaScript number, and a
+ * rounded id is worse than none: the field is then empty. The SDK's own reader never
+ * makes such a number, so this is for a record the app parsed itself.
+ */
 function text(record: JSONObject, key: string): string | undefined {
   const value = record[key];
   if (typeof value === 'string') return value;
-  if (typeof value === 'number' && Number.isInteger(value)) return String(value);
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value);
   return undefined;
 }
 

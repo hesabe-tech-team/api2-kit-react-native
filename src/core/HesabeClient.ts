@@ -4,7 +4,7 @@ import { HesabeError } from './HesabeError';
 import { HesabePendingPayments, type HesabeStore } from './HesabePendingPayments';
 import type { HesabeSession } from './HesabeSession';
 import { HesabeTransaction, PaymentResult } from './HesabeTransaction';
-import { isJSONObject } from './JSONValue';
+import { isJSONObject, parseJSON } from './JSONValue';
 import type { PaymentMethod } from './PaymentMethod';
 
 /** One GET request to Hesabe. */
@@ -241,14 +241,6 @@ function described(error: unknown): string {
 
 // MARK: - Wire shapes
 
-function parsed(body: string): unknown {
-  try {
-    return JSON.parse(body);
-  } catch {
-    return undefined;
-  }
-}
-
 interface DetailsEnvelope {
   readonly status: boolean;
   readonly message: string | undefined;
@@ -256,7 +248,7 @@ interface DetailsEnvelope {
 }
 
 function detailsEnvelope(body: string): DetailsEnvelope | undefined {
-  const json = parsed(body);
+  const json = parseJSON(body);
   if (!isJSONObject(json)) return undefined;
   const status = json['status'];
   const message = json['message'] ?? undefined;
@@ -276,7 +268,7 @@ interface EnquiryEnvelope {
 }
 
 function enquiryEnvelope(body: string): EnquiryEnvelope | undefined {
-  const json = parsed(body);
+  const json = parseJSON(body);
   if (!isJSONObject(json)) return undefined;
   const status = json['status'];
   if (typeof status !== 'boolean') return undefined;
