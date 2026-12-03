@@ -276,13 +276,16 @@ while Hesabe charges, and "Try again" with the reason when the page cannot start
   stops. The button stays ready for another tap.
 - If Hesabe has not come back 45 seconds after the customer authorised, the SDK asks
   Hesabe anyway and reports what it finds.
+- A button that leaves the screen while Hesabe is charging stops nothing. The wait, the
+  lookups and the call to `onResult` go on without it, because the customer may have
+  paid and the pending token is removed with the result.
 - A button page that has not drawn within 20 seconds is reported as "Try again".
 - The SDK reads everything off navigations and injects no script into the page. WebKit
   turns Apple Pay off in a web view the app has injected script into.
 
 This SDK's button has not been run on a device. It is type-checked with the rest of the
-SDK, and the address it loads is unit tested. The hosted page is the iOS SDK's page,
-unchanged. The iOS SDK's button took a production payment through an earlier version of
+SDK, and the address it loads and the way it reports a payment are unit tested. The
+hosted page is the iOS SDK's page, unchanged. The iOS SDK's button took a production payment through an earlier version of
 that page on 1 December 2026, from before the three lines that take the button's wording,
 colours and language from the app.
 

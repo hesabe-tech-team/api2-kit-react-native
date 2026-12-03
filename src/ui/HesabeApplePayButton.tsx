@@ -13,20 +13,18 @@ import {
 
 import {
   HesabeClient,
-  HesabePendingPayments,
   PaymentMethod,
-  PendingPayment,
   type HesabeConfiguration,
   type HesabeSession,
   type PaymentResult,
 } from '../core';
-import { trackPendingPayment } from '../core/HesabePendingPayments';
 import {
   applePayCancelURL,
   applePayPageURL,
   type HesabeApplePayButtonStyle,
   type HesabeApplePayButtonType,
 } from './applePayPage';
+import { ApplePayPayment } from './applePayPayment';
 import { ApplePayWebButton, type ApplePayButtonEvent } from './ApplePayWebButton';
 import { deviceLanguage } from './deviceLanguage';
 import { HesabeStrings, isRightToLeft } from './HesabeStrings';
@@ -55,6 +53,10 @@ export interface HesabeApplePayButtonProps {
   /**
    * Called once, after Hesabe has been asked how the payment ended. Closing the Apple
    * Pay sheet is not a result: the button stays ready.
+   *
+   * A payment that is being charged is reported here even when the button has left
+   * the screen by then, or has been given another session: keep the callback free of
+   * anything that needs the screen.
    */
   readonly onResult: (result: PaymentResult) => void;
   /** Where the button sits in your screen: margins, width, alignment. */
@@ -92,9 +94,6 @@ type Phase =
   | { readonly kind: 'failed'; readonly message: string }
   | { readonly kind: 'done' };
 
-/** How long the button waits for Hesabe's redirect before it asks Hesabe itself. */
-const RETURN_TIMEOUT = 45_000;
-
 function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => void }): ReactElement {
   const { session, configuration, onResult } = props;
   const method = props.method ?? PaymentMethod.applePayKNETDebit;
@@ -108,18 +107,21 @@ function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => voi
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [pageURL, setPageURL] = useState<string | undefined>(undefined);
   const [isPressed, setIsPressed] = useState(false);
-  const token = useRef<string | undefined>(undefined);
-  const isProcessing = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const isMounted = useRef(true);
+  const payment = useRef<ApplePayPayment | undefined>(undefined);
+
+  // The app's callback as of the latest render. The result can arrive after the
+  // button has gone, and it is then still the app's to hear.
+  const report = useRef(onResult);
+  useEffect(() => {
+    report.current = onResult;
+  }, [onResult]);
 
   useEffect(() => {
-    isMounted.current = true;
+    payment.current?.attach();
     return () => {
-      // A payment still in flight keeps its token, and `recoverPayments()` reports it
-      // at the next launch.
-      isMounted.current = false;
-      stop(timer.current);
+      // A payment being charged is not stopped: `ApplePayPayment` settles it and
+      // reports it without the button.
+      payment.current?.detach();
     };
   }, []);
 
@@ -135,7 +137,13 @@ function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => voi
         if (!details.applePayMethods.includes(method)) {
           throw new Error(`Apple Pay type ${method} is not enabled for this session`);
         }
-        token.current = details.token;
+        // One payment per session, however often this effect runs.
+        payment.current ??= new ApplePayPayment(
+          details.token,
+          new HesabeClient(environment),
+          (result) => report.current(result),
+          () => setPhase({ kind: 'done' }),
+        );
         setPageURL(
           applePayPageURL(page, {
             session,
@@ -161,52 +169,26 @@ function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => voi
 
   // MARK: - Events
 
-  /** Reports once per session: the timeout and the return can both arrive. */
-  const settle = useCallback(async () => {
-    const paying = token.current;
-    if (!isProcessing.current || paying === undefined) return;
-    token.current = undefined;
-    stop(timer.current);
-    const result = await new HesabeClient(environment).settle(paying, { afterReturn: true });
-    // A pending or unconfirmed payment is left for recoverPayments() at the next launch.
-    if (result.kind === 'paid' || result.kind === 'cardSaved' || result.kind === 'failed') {
-      await HesabePendingPayments.resolve(paying);
+  const handle = useCallback((event: ApplePayButtonEvent) => {
+    switch (event.kind) {
+      case 'ready':
+      case 'cancelled':
+        setPhase({ kind: 'ready' });
+        break;
+      case 'failed':
+        setPhase({ kind: 'failed', message: event.message });
+        break;
+      case 'processing':
+        setPhase({ kind: 'processing' });
+        payment.current?.processing();
+        break;
+      case 'returned':
+      case 'lost':
+        setPhase({ kind: 'processing' });
+        void payment.current?.ended();
+        break;
     }
-    if (!isMounted.current) return;
-    isProcessing.current = false;
-    setPhase({ kind: 'done' });
-    onResult(result);
-  }, [environment, onResult]);
-
-  const handle = useCallback(
-    (event: ApplePayButtonEvent) => {
-      switch (event.kind) {
-        case 'ready':
-        case 'cancelled':
-          setPhase({ kind: 'ready' });
-          break;
-        case 'failed':
-          setPhase({ kind: 'failed', message: event.message });
-          break;
-        case 'processing':
-          isProcessing.current = true;
-          setPhase({ kind: 'processing' });
-          if (token.current === undefined) break;
-          void trackPendingPayment(new PendingPayment(token.current, environment));
-          // Hesabe redirects within seconds. If it never does, ask Hesabe and
-          // stop spinning: by now the card may have been charged.
-          timer.current = setTimeout(() => void settle(), RETURN_TIMEOUT);
-          break;
-        case 'returned':
-        case 'lost':
-          isProcessing.current = true;
-          setPhase({ kind: 'processing' });
-          void settle();
-          break;
-      }
-    },
-    [environment, settle],
-  );
+  }, []);
 
   const frame: StyleProp<ViewStyle> = [
     styles.frame,
@@ -269,14 +251,6 @@ function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => voi
       ) : null}
     </View>
   );
-}
-
-/**
- * Stops a timer that may not have been started. React Native 0.81 types
- * `clearTimeout` as taking a number, so `undefined` is kept away from it.
- */
-function stop(timer: ReturnType<typeof setTimeout> | undefined): void {
-  if (timer !== undefined) clearTimeout(timer);
 }
 
 const styles = StyleSheet.create({

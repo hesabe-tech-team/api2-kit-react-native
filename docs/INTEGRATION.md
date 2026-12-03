@@ -485,6 +485,9 @@ its session from the start, so draw it once your server has answered:
 - The button shows a stand-in tile while the page loads, "Processing" while Hesabe
   charges, and "Try again" with the reason when it cannot start.
 - Closing the Apple Pay sheet is not a result. The button stays ready.
+- A payment that Hesabe is charging is reported to `onResult` even when the button has
+  left the screen by then, or has been given another session. Keep the callback free of
+  anything that needs the screen.
 - A session is single use. Give the button a new session for the next payment: it starts
   again from its first state when the session changes. This is the demo's button:
 
@@ -510,8 +513,8 @@ Apple Pay test cards do not work on Hesabe's sandbox at the time of writing (Hes
 November 2026), so test the button on production with a small amount.
 
 This SDK's button has not been run on a device. It is type-checked with the rest of the
-SDK, and the address it loads is unit tested. The hosted page is the iOS SDK's page,
-unchanged.
+SDK, and the address it loads and the way it reports a payment are unit tested. The
+hosted page is the iOS SDK's page, unchanged.
 
 ### Offer to save the card during a payment
 
