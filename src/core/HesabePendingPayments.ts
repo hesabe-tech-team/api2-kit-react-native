@@ -39,18 +39,12 @@ const ONE_WEEK = 7 * 24 * 60 * 60 * 1000;
 export const HesabePendingPayments = {
   /** Payments still waiting for an outcome, oldest first. */
   all(store: HesabeStore = AsyncStorage): Promise<PendingPayment[]> {
-    return exclusive(() => read(store));
+    return exclusive(async () => (await read(store)) ?? []);
   },
 
   /** Forgets a payment whose outcome is known. */
   resolve(token: string, store: HesabeStore = AsyncStorage): Promise<void> {
-    return exclusive(async () => {
-      const pending = await read(store);
-      await write(
-        pending.filter((payment) => payment.token !== token),
-        store,
-      );
-    });
+    return change(store, (pending) => pending.filter((payment) => payment.token !== token));
   },
 
   /**
@@ -58,13 +52,9 @@ export const HesabePendingPayments = {
    * not stay payable for ever.
    */
   prune(age: number = ONE_WEEK, store: HesabeStore = AsyncStorage): Promise<void> {
-    return exclusive(async () => {
+    return change(store, (pending) => {
       const cutoff = Date.now() - age;
-      const pending = await read(store);
-      await write(
-        pending.filter((payment) => payment.startedAt.getTime() > cutoff),
-        store,
-      );
+      return pending.filter((payment) => payment.startedAt.getTime() > cutoff);
     });
   },
 } as const;
@@ -74,16 +64,15 @@ export function trackPendingPayment(
   payment: PendingPayment,
   store: HesabeStore = AsyncStorage,
 ): Promise<void> {
-  return exclusive(async () => {
-    const pending = await read(store);
-    if (pending.some((known) => known.token === payment.token)) return;
-    await write([...pending, payment], store);
-  });
+  return change(store, (pending) =>
+    pending.some((known) => known.token === payment.token) ? pending : [...pending, payment],
+  );
 }
 
 // AsyncStorage answers later, so a read and the write that follows it are two steps.
-// Each change waits for the one before it: a payment tracked while the launch-time
-// recovery is still writing is then never lost.
+// Every read and every change waits for the one before it, on one chain: a payment
+// tracked while another is being resolved, or while the launch-time recovery is still
+// writing, is then never lost.
 let queue: Promise<unknown> = Promise.resolve();
 
 function exclusive<T>(work: () => Promise<T>): Promise<T> {
@@ -92,26 +81,55 @@ function exclusive<T>(work: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function read(store: HesabeStore): Promise<PendingPayment[]> {
+/**
+ * Reads the list, changes it and writes it back as one step.
+ *
+ * A store that could not be read is left as it is. Its payments are still in it, and
+ * writing a list made from nothing would erase them.
+ */
+function change(
+  store: HesabeStore,
+  edit: (pending: PendingPayment[]) => PendingPayment[],
+): Promise<void> {
+  return exclusive(async () => {
+    const pending = await read(store);
+    if (pending === undefined) return;
+    const changed = edit(pending);
+    // Each edit adds or removes whole payments, so the same length is the same list.
+    if (changed.length !== pending.length) await write(changed, store);
+  });
+}
+
+/** The stored payments, oldest first. `undefined` when the store could not be read. */
+async function read(store: HesabeStore): Promise<PendingPayment[] | undefined> {
+  let text: string | null;
+  try {
+    text = await store.getItem(STORAGE_KEY);
+  } catch {
+    return undefined;
+  }
+  if (text === null) return [];
+
   let stored: unknown;
   try {
-    const text = await store.getItem(STORAGE_KEY);
-    stored = text === null ? [] : JSON.parse(text);
+    stored = JSON.parse(text);
   } catch {
+    // Text that is not a list holds no payment to keep.
     return [];
   }
   if (!Array.isArray(stored)) return [];
 
   const pending: PendingPayment[] = [];
   for (const entry of stored as unknown[]) {
-    if (!isJSONObject(entry)) return [];
+    // An entry that cannot be read does not take the others with it.
+    if (!isJSONObject(entry)) continue;
     const { token, environment, startedAt } = entry;
     if (
       typeof token !== 'string' ||
       (environment !== 'sandbox' && environment !== 'production') ||
       typeof startedAt !== 'number'
     ) {
-      return [];
+      continue;
     }
     pending.push(new PendingPayment(token, environment, new Date(startedAt)));
   }
