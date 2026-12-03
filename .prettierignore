@@ -7,3 +7,6 @@ example/.expo/
 tests/Fixtures/
 hosting/apple-pay.html
 package-lock.json
+
+# The guides keep their own layout: lines of about 90 characters and compact tables.
+*.md
