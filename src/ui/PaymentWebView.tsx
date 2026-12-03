@@ -95,6 +95,13 @@ export function PaymentWebView(props: {
     return () => clearTimeout(timer);
   }, []);
 
+  // The page on screen. It changes once at most: to the web page an Android `intent:`
+  // address falls back to when the banking app is not installed.
+  const [address, setAddress] = useState(props.pageURL);
+  const loadInPage = useCallback((url: string) => {
+    if (!over.current) setAddress(url);
+  }, []);
+
   /** Every event funnels through here, so they cannot disagree. */
   const endIfReturn = useCallback(
     (url: string | undefined): boolean => {
@@ -125,7 +132,7 @@ export function PaymentWebView(props: {
           every version. */}
       <WebView<object>
         ref={webView}
-        source={{ uri: props.pageURL }}
+        source={{ uri: address }}
         // Hesabe's card form has a transparent page around the fields, so the app's
         // background shows through in light and dark mode.
         style={styles.webView}
@@ -155,7 +162,7 @@ export function PaymentWebView(props: {
             case 'allow':
               return true;
             case 'open':
-              openExternally(request.url);
+              openExternally(request.url, loadInPage);
               return false;
             case 'returned':
               finish({ kind: 'returned' });
@@ -204,8 +211,12 @@ export function PaymentWebView(props: {
           if (endIfReturn(url)) return;
           // A banking app's link the SDK handed to the system. Android asks the app
           // about each navigation for 250 ms and then loads it, which fails for an
-          // address only an app can open.
-          if (isExternal(url)) return;
+          // address only an app can open and leaves Android's error page on screen.
+          // Going back puts the bank's page there again.
+          if (isExternal(url)) {
+            webView.current?.goBack();
+            return;
+          }
           fail(HesabeError.connection(event.nativeEvent.description));
         }}
         onContentProcessDidTerminate={() => {

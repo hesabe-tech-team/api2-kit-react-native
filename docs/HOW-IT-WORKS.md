@@ -318,9 +318,12 @@ do the same things:
 - **Hand off to banking apps.** KNET and several issuers send the customer to a banking
   app over a custom URL scheme, and on Android over an `intent://` address. A web view
   drops those. The SDK opens them with `Linking.openURL`. From an `intent://` address it
-  tries the app's own scheme, then the page the address names as a fallback, then the
-  app's page in the store. It does not ask `Linking.canOpenURL` first, which answers
-  `false` for every scheme the app has not declared.
+  tries the app's own scheme first. When no app takes it and the address names an
+  https page to fall back to, that page is loaded in the payment web view itself, as a
+  browser does: in another browser the bank would not know the customer, and the return
+  would happen there. With no such page, the app's page in the store is tried. The SDK
+  does not ask `Linking.canOpenURL` first, which answers `false` for every scheme the
+  app has not declared.
 - **Open popups in place.** Some 3-D Secure pages open with `target="_blank"`. On iOS
   the library loads such a page in the same view when no handler for new windows is set,
   and the SDK sets none. On Android the SDK turns off support for several windows, which
@@ -352,8 +355,10 @@ through `react-native-webview` 14. These are the places where that changes what 
 - **Android gives the app 250 ms to answer.** The library asks the app about each
   navigation on Android and waits 250 ms for the answer, then lets the load go ahead.
   When the answer for a banking app's address comes later than that, the web view tries
-  the address itself, the load fails, and the SDK ignores that failure. The web view may
-  then show Android's own error page. Cancel asks Hesabe, as always.
+  the address itself, the load fails, and Android's own error page takes the place of
+  the bank's page. The SDK goes back on that failure, which puts the bank's page on
+  screen again. The app is still opened, a moment late. A return address with the
+  app's own scheme that meets the same delay ends the flow from the failure it raises.
 - **Android does not ask about the first page.** The question is put for every
   navigation after the first load. The first page is the SDK's own address.
 - **Android does not say which frame navigates.** Every navigation is treated as the

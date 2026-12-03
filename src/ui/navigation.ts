@@ -51,16 +51,26 @@ export function isExternal(url: string): boolean {
   );
 }
 
+/** One thing to try when a page asks for an app. */
+export type ExternalStep =
+  /** Hand the address to the system: an app opens it, or nothing does. */
+  | { readonly kind: 'system'; readonly url: string }
+  /** Load the address in the payment web view, which holds the payment's session. */
+  | { readonly kind: 'page'; readonly url: string };
+
 /**
- * The addresses to try, in order, when a page asks for an app.
+ * What to try, in order, when a page asks for an app. The first step that works is the
+ * last one taken.
  *
- * A custom-scheme URL is opened as it is. An Android `intent:` address is not one the
- * system opens from a string: it names the app's own scheme, sometimes its package, and
- * sometimes a web page to fall back to. Those are tried in that order, the package as
- * its page in the app store.
+ * A custom-scheme URL is handed to the system as it is. An Android `intent:` address is
+ * not one the system opens from a string: it names the app's own scheme, sometimes a
+ * web page to fall back to, and sometimes the app's package. The app is tried first.
+ * The web page comes next and is loaded in the payment web view, as a browser does: in
+ * another browser the bank would not know the customer, and the return would happen
+ * there. With no web page, the package is tried as its page in the app store.
  */
-export function externalCandidates(url: string): string[] {
-  if (schemeOf(url) !== 'intent') return [url];
+export function externalSteps(url: string): ExternalStep[] {
+  if (schemeOf(url) !== 'intent') return [{ kind: 'system', url }];
 
   const marker = url.indexOf('#Intent;');
   if (marker < 0) return [];
@@ -71,18 +81,21 @@ export function externalCandidates(url: string): string[] {
     if (equals > 0) extras.set(part.slice(0, equals), part.slice(equals + 1));
   }
 
-  const candidates: string[] = [];
+  const steps: ExternalStep[] = [];
   const scheme = extras.get('scheme');
   if (scheme !== undefined && /^[a-z][a-z0-9+.-]*$/i.test(scheme) && target.startsWith('//')) {
-    candidates.push(`${scheme}:${target}`);
+    steps.push({ kind: 'system', url: `${scheme}:${target}` });
   }
   const fallback = decoded(extras.get('S.browser_fallback_url'));
-  if (fallback !== undefined && /^https?:\/\//i.test(fallback)) candidates.push(fallback);
+  if (fallback !== undefined && /^https:\/\//i.test(fallback)) {
+    steps.push({ kind: 'page', url: fallback });
+    return steps;
+  }
   const appPackage = extras.get('package');
   if (appPackage !== undefined && /^[A-Za-z0-9._]+$/.test(appPackage)) {
-    candidates.push(`market://details?id=${appPackage}`);
+    steps.push({ kind: 'system', url: `market://details?id=${appPackage}` });
   }
-  return candidates;
+  return steps;
 }
 
 function decoded(value: string | undefined): string | undefined {

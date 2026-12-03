@@ -1,7 +1,13 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { act } from 'react-test-renderer';
 
-import { HesabeError, HesabePendingPayments, HesabeSession, type PaymentResult } from '../src/core';
+import {
+  HesabeError,
+  HesabePendingPayments,
+  HesabeSession,
+  ReturnURLs,
+  type PaymentResult,
+} from '../src/core';
 import { HesabeCheckoutSheet } from '../src/ui/HesabeCheckoutSheet';
 import { SheetBar } from '../src/ui/SheetBar';
 import {
@@ -55,18 +61,22 @@ const kinds = (results: readonly PaymentResult[]) => results.map((result) => res
 
 const pendingTokens = async () => (await HesabePendingPayments.all()).map((one) => one.token);
 
-/** Plays a load that failed: no connection, or one that dropped. */
-function failLoad(renderer: Renderer, description = 'net::ERR_INTERNET_DISCONNECTED'): void {
+/** Plays a load of `url` that failed. */
+function failLoadOf(renderer: Renderer, url: string, description: string): void {
   const props = openPage(renderer);
   act(() => {
-    props.onError({
-      preventDefault: () => undefined,
-      nativeEvent: { url: props.source.uri, description },
-    });
+    props.onError({ preventDefault: () => undefined, nativeEvent: { url, description } });
   });
 }
 
+/** Plays a page that failed to load: no connection, or one that dropped. */
+function failLoad(renderer: Renderer): void {
+  failLoadOf(renderer, openPage(renderer).source.uri, 'net::ERR_INTERNET_DISCONNECTED');
+}
+
 afterEach(async () => {
+  // React Native's own Jest setup makes `Linking.openURL` a mock that keeps its calls.
+  jest.clearAllMocks();
   jest.restoreAllMocks();
   await HesabePendingPayments.resolve(token);
 });
@@ -248,4 +258,85 @@ test('on Android the web view reports every failed load, and no timer runs', asy
 
   await cancel(renderer);
   expect(kinds(results)).toEqual(['canceled']);
+});
+
+// MARK: - Links to a banking app
+
+const intent =
+  'intent://pay/3ds?ref=1#Intent;scheme=bankapp;package=com.example.bank;' +
+  'S.browser_fallback_url=https%3A%2F%2Fexample.com%2Fbank%3Fref%3D1;end';
+
+test('an intent link whose app is missing loads its web page in the payment page', async () => {
+  fakeHesabe();
+  const open = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no app'));
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  await load(renderer, 'https://www.kpaytest.com.kw/kpg/paymentpage.htm');
+
+  let allowed = true;
+  act(() => {
+    allowed = openPage(renderer).onShouldStartLoadWithRequest({ url: intent });
+  });
+  await wait();
+  expect(allowed).toBe(false);
+  // The app is tried, and the web page is never handed to another browser.
+  expect(open.mock.calls).toEqual([['bankapp://pay/3ds?ref=1']]);
+  expect(openPage(renderer).source.uri).toBe('https://example.com/bank?ref=1');
+  expect(results).toEqual([]);
+
+  await cancel(renderer);
+});
+
+test('an intent link whose app is installed opens the app and loads nothing', async () => {
+  fakeHesabe();
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  await load(renderer, 'https://www.kpaytest.com.kw/kpg/paymentpage.htm');
+  const address = openPage(renderer).source.uri;
+
+  act(() => {
+    openPage(renderer).onShouldStartLoadWithRequest({ url: intent });
+  });
+  await wait();
+  expect(open.mock.calls).toEqual([['bankapp://pay/3ds?ref=1']]);
+  expect(openPage(renderer).source.uri).toBe(address);
+
+  await cancel(renderer);
+});
+
+test("a banking app's link the web view tried to load itself is gone back from", async () => {
+  fakeHesabe();
+  jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  await load(renderer, 'https://www.kpaytest.com.kw/kpg/paymentpage.htm');
+
+  // Android loads an address the app did not answer for in 250 ms. This one fails.
+  failLoadOf(renderer, 'bankapp://pay?ref=1', 'net::ERR_UNKNOWN_URL_SCHEME');
+  await wait(1500);
+  expect(webViewCalls).toEqual(['goBack']);
+  expect(results).toEqual([]);
+  expect(page(renderer)).toBeDefined();
+
+  await cancel(renderer);
+});
+
+test("a return URL with the app's own scheme ends the payment from its error", async () => {
+  const hesabe = fakeHesabe();
+  hesabe.lookups = [paid];
+  const results: PaymentResult[] = [];
+  const renderer = await mount(
+    <HesabeCheckoutSheet
+      configuration={{ ...configuration, returnURLs: new ReturnURLs('myapp:/return') }}
+      session={new HesabeSession(hex)}
+      onResult={(result) => results.push(result)}
+    />,
+  );
+  await load(renderer, 'https://www.kpaytest.com.kw/kpg/paymentpage.htm');
+
+  failLoadOf(renderer, 'myapp:/return?data=9e5a', 'net::ERR_UNKNOWN_URL_SCHEME');
+  await wait(3_000);
+  expect(kinds(results)).toEqual(['paid']);
+  expect(webViewCalls).not.toContain('goBack');
 });

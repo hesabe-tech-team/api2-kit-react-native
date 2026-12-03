@@ -1,5 +1,5 @@
 import { ReturnURLs } from '../src/core';
-import { decideNavigation, externalCandidates, isExternal } from '../src/ui/navigation';
+import { decideNavigation, externalSteps, isExternal } from '../src/ui/navigation';
 
 // The rules the payment web view applies to every navigation. On iOS they are the iOS
 // SDK's. The `intent:` addresses are Android's own.
@@ -53,28 +53,40 @@ test('a frame keeps its own documents', () => {
   expect(isExternal('about:blank')).toBe(false);
 });
 
-test('a custom scheme is opened as it is', () => {
-  expect(externalCandidates('bankapp://pay?ref=1')).toEqual(['bankapp://pay?ref=1']);
+test('a custom scheme is handed to the system as it is', () => {
+  expect(externalSteps('bankapp://pay?ref=1')).toEqual([
+    { kind: 'system', url: 'bankapp://pay?ref=1' },
+  ]);
 });
 
-test("an intent address names the app's scheme, a web page and the app's package", () => {
+test("an intent address tries the app, then its web page in the payment's own web view", () => {
   const intent =
     'intent://pay/3ds?ref=1#Intent;scheme=bankapp;package=com.example.bank;' +
     'S.browser_fallback_url=https%3A%2F%2Fexample.com%2Fbank%3Fref%3D1;end';
-  expect(externalCandidates(intent)).toEqual([
-    'bankapp://pay/3ds?ref=1',
-    'https://example.com/bank?ref=1',
-    'market://details?id=com.example.bank',
+  // The page is the last step: a browser does not go on to the store after it.
+  expect(externalSteps(intent)).toEqual([
+    { kind: 'system', url: 'bankapp://pay/3ds?ref=1' },
+    { kind: 'page', url: 'https://example.com/bank?ref=1' },
+  ]);
+});
+
+test("an intent address with no web page tries the app, then the app's page in the store", () => {
+  expect(
+    externalSteps('intent://pay/3ds?ref=1#Intent;scheme=bankapp;package=com.example.bank;end'),
+  ).toEqual([
+    { kind: 'system', url: 'bankapp://pay/3ds?ref=1' },
+    { kind: 'system', url: 'market://details?id=com.example.bank' },
   ]);
 });
 
 test('an intent address with nothing to open opens nothing', () => {
-  expect(externalCandidates('intent://pay')).toEqual([]);
-  expect(externalCandidates('intent://pay#Intent;action=android.intent.action.VIEW;end')).toEqual(
-    [],
-  );
-  // A fallback that is not a web page is not opened.
+  expect(externalSteps('intent://pay')).toEqual([]);
+  expect(externalSteps('intent://pay#Intent;action=android.intent.action.VIEW;end')).toEqual([]);
+  // A fallback that is not an https page is not loaded.
   expect(
-    externalCandidates('intent://pay#Intent;S.browser_fallback_url=javascript%3Aalert(1);end'),
+    externalSteps('intent://pay#Intent;S.browser_fallback_url=javascript%3Aalert(1);end'),
+  ).toEqual([]);
+  expect(
+    externalSteps('intent://pay#Intent;S.browser_fallback_url=http%3A%2F%2Fexample.com%2Fbank;end'),
   ).toEqual([]);
 });
