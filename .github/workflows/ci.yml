@@ -29,6 +29,11 @@ jobs:
       - name: Type-check the example
         working-directory: example
         run: npm run typecheck
+      # The two example jobs make debug builds, which load the JavaScript from Metro and
+      # never bundle it. This bundles the example with the SDK for both platforms.
+      - name: Bundle the example for Android and iOS
+        working-directory: example
+        run: npx expo export --platform android --platform ios --output-dir "$RUNNER_TEMP/export"
 
   android:
     name: Example, Android
