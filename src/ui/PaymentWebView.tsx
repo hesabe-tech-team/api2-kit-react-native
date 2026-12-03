@@ -166,10 +166,13 @@ export function PaymentWebView(props: {
         onError={(event) => {
           // The library's own error screen is not shown: the status view covers the page.
           event.preventDefault();
+          const { url } = event.nativeEvent;
+          // A return URL with the app's own scheme, which no web view can load.
+          if (endIfReturn(url)) return;
           // A banking app's link the SDK handed to the system. Android asks the app
           // about each navigation for 250 ms and then loads it, which fails for an
           // address only an app can open.
-          if (isExternal(event.nativeEvent.url)) return;
+          if (isExternal(url)) return;
           finish({
             kind: 'failed',
             error: HesabeError.connection(event.nativeEvent.description),

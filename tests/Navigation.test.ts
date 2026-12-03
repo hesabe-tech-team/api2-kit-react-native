@@ -25,6 +25,19 @@ test('a return URL ends the payment and is never loaded', () => {
   );
 });
 
+test("a return URL with the app's own scheme ends the payment", () => {
+  // Tested before the rule for links to an app, which it would otherwise be.
+  const withAuthority = new ReturnURLs('myapp://hesabe/return');
+  expect(decideNavigation('myapp://hesabe/return?data=9e5a', true, withAuthority)).toBe('returned');
+  expect(decideNavigation('myapp://hesabe/other', true, withAuthority)).toBe('open');
+
+  const withoutAuthority = new ReturnURLs('myapp:/return');
+  expect(decideNavigation('myapp:/return?data=9e5a', true, withoutAuthority)).toBe('returned');
+  expect(decideNavigation('MYAPP:/return/', true, withoutAuthority)).toBe('returned');
+  // The same words after `//` are a host, not a path.
+  expect(decideNavigation('myapp://return', true, withoutAuthority)).toBe('open');
+});
+
 test("a banking app's link goes to the system", () => {
   expect(decideNavigation('bankapp://pay?ref=1', true, returnURLs)).toBe('open');
   expect(decideNavigation('intent://pay#Intent;scheme=bankapp;end', true, returnURLs)).toBe('open');

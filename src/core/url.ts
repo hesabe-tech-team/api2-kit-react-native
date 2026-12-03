@@ -2,7 +2,7 @@
 export interface URLParts {
   /** Lower case, without the colon. */
   readonly scheme: string;
-  /** Lower case. Empty for a URL with no authority, such as `about:blank`. */
+  /** Lower case. Empty for a URL with no authority, such as `myapp:/return`. */
   readonly host: string;
   /** The port as written, or `undefined` when the URL names none. */
   readonly port: string | undefined;
@@ -10,7 +10,8 @@ export interface URLParts {
   readonly path: string;
 }
 
-const HIERARCHICAL = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)([^?#]*)/i;
+// The authority is optional: an app's own scheme is often written `myapp:/return`.
+const PARTS = /^([a-z][a-z0-9+.-]*):(?:\/\/([^/?#]*))?([^?#]*)/i;
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 
 /**
@@ -19,7 +20,7 @@ const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
  * every engine.
  */
 export function parseURL(text: string): URLParts | undefined {
-  const match = HIERARCHICAL.exec(text.trim());
+  const match = PARTS.exec(text.trim());
   if (!match) return undefined;
   const authority = (match[2] ?? '').replace(/^[^@]*@/, '');
   const portMatch = /:(\d*)$/.exec(authority);

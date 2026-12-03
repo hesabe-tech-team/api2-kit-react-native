@@ -24,6 +24,11 @@ export function decideNavigation(
   isMainFrame: boolean,
   returnURLs: ReturnURLs,
 ): NavigationDecision {
+  // The return URL is never loaded: a slow or missing page on the merchant's
+  // site must not strand a customer who has paid. It is tested first, because a
+  // return URL may have the app's own scheme, which is otherwise a link to an app.
+  if (isMainFrame && returnURLs.matches(url)) return 'returned';
+
   // KNET and several issuers hand 3-D Secure to a banking app over a custom scheme,
   // and on Android over an intent: address. A web view drops those and the customer
   // is left on a dead page. Frames keep their about:, blob: and data: documents.
@@ -32,10 +37,6 @@ export function decideNavigation(
     if (!isMainFrame || INLINE_SCHEMES.includes(scheme)) return 'allow';
     return 'open';
   }
-
-  // The return URL is never loaded: a slow or missing page on the merchant's
-  // site must not strand a customer who has paid.
-  if (isMainFrame && returnURLs.matches(url)) return 'returned';
   return 'allow';
 }
 
