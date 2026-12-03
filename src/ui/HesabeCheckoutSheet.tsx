@@ -28,6 +28,7 @@ import { HesabeStrings, isRightToLeft, opening, summary } from './HesabeStrings'
 import { MethodPicker } from './MethodPicker';
 import { usePalette } from './palette';
 import { PaymentWebView, type PageOutcome } from './PaymentWebView';
+import { SessionGate } from './sessionGate';
 import { SheetBar } from './SheetBar';
 import { StatusView, type Status } from './StatusView';
 
@@ -38,6 +39,9 @@ export interface HesabeCheckoutSheetProps {
    * A session your server created. The sheet presents when this becomes a session, and
    * `onResult` is the place to set it back to `null`. It is single use: after any result
    * except `notStarted`, pay again with a new one.
+   *
+   * Sessions are told apart by their `data`, so a new object for the same session
+   * presents nothing new. A session set while another is being presented is ignored.
    */
   readonly session?: HesabeSession | null | undefined;
 
@@ -299,15 +303,17 @@ export function HesabeCheckoutSheet(props: HesabeCheckoutSheetProps): ReactEleme
 
   useImperativeHandle(props.ref, () => ({ present }), [present]);
 
-  // The `session` prop presents each session once, however often the app renders.
-  const presented = useRef<HesabeSession | undefined>(undefined);
+  // The `session` prop presents each session once, however often the app renders
+  // and whatever object holds the session: the effect follows its `data`.
+  const [gate] = useState(() => new SessionGate());
+  const data = session?.data;
   useEffect(() => {
-    if (!session || presented.current === session) return;
-    presented.current = session;
-    void present(session, latest.current.methods ?? []).then((result) => {
+    const next = latest.current.session;
+    if (!gate.admits(data, isPresenting.current) || !next) return;
+    void present(next, latest.current.methods ?? []).then((result) => {
       latest.current.onResult?.(result);
     });
-  }, [session, present]);
+  }, [data, gate, present]);
 
   // A sheet that leaves the screen mid-payment acts as Cancel: Hesabe is asked once,
   // and the payment's token is kept or dropped by what it answers.

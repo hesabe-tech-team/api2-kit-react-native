@@ -10,10 +10,11 @@ import {
   paid,
   texts,
   token,
+  update,
   withTestClock,
   wait,
 } from './render';
-import { hex } from './support';
+import { fixture, hex } from './support';
 
 // The Apple Pay button as a component, with a stand-in for its web view. The test
 // plays the hosted page by raising the events the page's navigations stand for.
@@ -142,4 +143,65 @@ test('the result goes to the callback of the latest render', async () => {
   await wait();
   expect(first).toHaveLength(0);
   expect(latest.map((result) => result.kind)).toEqual(['paid']);
+});
+
+test('a new object for the same session reads nothing again', async () => {
+  const hesabe = fakeHesabe();
+  hesabe.lookups = [paid];
+  const results: PaymentResult[] = [];
+  const button = () => (
+    <HesabeApplePayButton
+      session={new HesabeSession(hex)}
+      configuration={configuration}
+      onResult={(result) => results.push(result)}
+    />
+  );
+  const renderer = await mount(button());
+  raise(renderer, { kind: 'ready' });
+  raise(renderer, { kind: 'processing' });
+  await wait();
+
+  // Hesabe refuses a session that is being paid, so a second read would say "Try again".
+  hesabe.details = [200, fixture('checkout-details-rejected')];
+  await update(renderer, button());
+  await update(renderer, button());
+  expect(hesabe.count('checkout-details')).toBe(1);
+  expect(texts(renderer)).toContain('Processing');
+
+  raise(renderer, { kind: 'returned' });
+  await wait();
+  expect(results.map((result) => result.kind)).toEqual(['paid']);
+});
+
+test('a prop that changes while Hesabe charges loads nothing again', async () => {
+  const hesabe = fakeHesabe();
+  hesabe.lookups = [paid];
+  const results: PaymentResult[] = [];
+  const session = new HesabeSession(hex);
+  const button = (buttonType: 'buy' | 'check-out') => (
+    <HesabeApplePayButton
+      session={session}
+      configuration={configuration}
+      buttonType={buttonType}
+      onResult={(result) => results.push(result)}
+    />
+  );
+  const renderer = await mount(button('buy'));
+  raise(renderer, { kind: 'ready' });
+
+  // Before the payment, the button follows its props.
+  await update(renderer, button('check-out'));
+  expect(hesabe.count('checkout-details')).toBe(2);
+  const address = renderer.root.findByType(ApplePayWebButton).props as { pageURL: string };
+  // The fragment is percent-encoded down to letters and digits.
+  expect(address.pageURL).toContain('check%2Dout');
+
+  raise(renderer, { kind: 'processing' });
+  await wait();
+  hesabe.details = [200, fixture('checkout-details-rejected')];
+  await update(renderer, button('buy'));
+  expect(hesabe.count('checkout-details')).toBe(2);
+  const during = renderer.root.findByType(ApplePayWebButton).props as { pageURL: string };
+  expect(during.pageURL).toBe(address.pageURL);
+  expect(texts(renderer)).toContain('Processing');
 });

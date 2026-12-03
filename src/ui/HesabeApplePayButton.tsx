@@ -95,7 +95,11 @@ type Phase =
   | { readonly kind: 'done' };
 
 function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => void }): ReactElement {
-  const { session, configuration, onResult } = props;
+  const { configuration, onResult } = props;
+  // The session this button was made for. The button is keyed by the session's `data`,
+  // so a new object here is the same session, and reading it again would be a second
+  // `checkout-details` in the middle of a payment.
+  const [session] = useState(props.session);
   const method = props.method ?? PaymentMethod.applePayKNETDebit;
   const buttonType = props.buttonType ?? 'buy';
   const buttonStyle = props.buttonStyle ?? 'automatic';
@@ -128,6 +132,9 @@ function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => voi
   // MARK: - Loading
 
   useEffect(() => {
+    // Once Hesabe is charging, the payment is a navigation inside the page. A prop
+    // that changes then neither reads the session again nor loads the page again.
+    if (payment.current?.isUnderWay) return undefined;
     let isCurrent = true;
     void (async () => {
       try {

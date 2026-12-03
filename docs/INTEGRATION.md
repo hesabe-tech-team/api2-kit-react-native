@@ -221,6 +221,14 @@ setSession(new HesabeSession(dataFromYourServer));
 `null`. `new HesabeSession` throws a `HesabeError` for a string that is not Hesabe's
 `response.data`.
 
+- The sheet tells sessions apart by their `data`, not by the object. A new
+  `HesabeSession` for the session on screen presents nothing new, so the prop can be
+  built during a render.
+- A session presents once. To present the same one again, which only makes sense after
+  `notStarted`, set the prop to `null` and then to the session.
+- A session set while another is being presented is ignored. Set the next one after
+  `onResult`.
+
 With a ref, `present` returns the result as a promise. The sheet still has to be
 rendered:
 

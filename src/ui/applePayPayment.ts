@@ -50,6 +50,11 @@ export class ApplePayPayment {
     this.store = store;
   }
 
+  /** True from the moment the Apple Pay sheet handed the payment to Hesabe. */
+  get isUnderWay(): boolean {
+    return this.state !== 'ready';
+  }
+
   /** The sheet authorised and the page left for Hesabe, which now takes the payment. */
   processing(): void {
     if (this.state !== 'ready') return;
