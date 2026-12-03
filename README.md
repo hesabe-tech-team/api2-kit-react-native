@@ -43,8 +43,9 @@ Arabic. The screenshots in the guides are from that run.
 
 On an iOS simulator in GitHub Actions (iPhone 17, iOS 26.2) the example was driven
 against the sandbox on 3 December 2026: the method list, KNET's page opened and
-cancelled, and a card payment in the card form through 3-D Secure. Each ended on the
-result screen. A KNET payment was not completed there.
+cancelled, and a card payment in the card form through 3-D Secure, which the server
+confirmed. Each ended on the result screen. A KNET payment was not completed there: the
+test driver did not get KNET's page filled.
 
 Not run: an iPhone or an iPad. On iOS, saved cards, the Indirect Method page, the
 payment settled at the next launch, dark mode and Arabic have not been run either: what

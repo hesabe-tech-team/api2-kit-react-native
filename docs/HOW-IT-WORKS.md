@@ -474,8 +474,9 @@ web view.
 - The example was driven on an iOS simulator in GitHub Actions (iPhone 17, iOS 26.2,
   a release build made with Xcode 26.6) against the sandbox on 3 December 2026: the
   method list, KNET's page opened and cancelled, and a card payment in the card form
-  through 3-D Secure. Each ended on the result screen. A KNET payment was not completed
-  there.
+  through 3-D Secure, which ended with the server's confirmation beside the SDK's. A
+  KNET payment was not completed there: the test driver did not get the three fields of
+  KNET's page filled in one attempt.
 - The Hesabe calls above and their answers were first read on the sandbox with the iOS
   SDK in November 2026.
 - Not run: an iPhone or an iPad. On iOS, saved cards, the Indirect Method page, the
