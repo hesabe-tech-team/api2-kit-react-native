@@ -1,6 +1,7 @@
 // The app CI builds after installing the SDK from Git: the README's quick start, in an
 // app made with the React Native Community CLI. It proves that the package installs,
-// type-checks under an app's own compiler settings and bundles from `node_modules`.
+// type-checks under an app's own compiler settings, renders in the app's own Jest test
+// and bundles from `node_modules`.
 import {
   HesabeCheckoutSheet,
   HesabeSession,

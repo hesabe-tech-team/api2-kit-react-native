@@ -480,6 +480,23 @@ The hosts an app using the SDK reaches:
 the core alone. Nothing in `src/core` imports React, React Native's components or the
 web view.
 
+### How the package is shipped
+
+The package holds its TypeScript source and nothing built from it. `main`, `types` and
+`exports` in `package.json` point at `src/index.ts`, and Metro compiles it with the app.
+That is what makes the install from Git work today: npm copies the repository as it is,
+with no build to run on the merchant's machine and no built files kept in the
+repository.
+
+It has two costs. A Jest test needs the lines in
+[If your app has Jest tests](INTEGRATION.md#if-your-app-has-jest-tests). A tool that
+reads `main` without Metro or TypeScript finds TypeScript there.
+
+A compiled build, JavaScript with declaration files, removes both costs and adds a
+build before every publish. It is a choice for the day the package goes to npm, where
+the published files are built once. It changes nothing in the SDK's API, and it has not
+been set up.
+
 ## Things that matter
 
 - The result comes from `api/transaction/enquire`, never from the redirect.

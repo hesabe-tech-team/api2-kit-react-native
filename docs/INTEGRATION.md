@@ -19,24 +19,35 @@ The code comes from the complete app in [`example/`](../example).
 
 ## Requirements
 
-- React Native 0.81 or later with React 19, bare or with Expo. The SDK is developed and
-  tested on React Native 0.88.1 with the New Architecture and on Expo SDK 58. Only
-  0.88.1 has been run. An app on 0.81.6 with the package in it is type-checked and
-  bundled on every push.
+- React Native 0.81 or later with React 19.
+- With Expo, SDK 58 or later. Expo SDK 54 to 57 install `react-native-webview` 13, and
+  the SDK asks for 14.
 - Android and iOS, in the versions your React Native version supports.
-- Three packages in your app, which the SDK names as peer dependencies:
+- Three packages in your app, which the SDK names as peer dependencies. Each range is
+  the major version the SDK has been run with, and npm warns about any other:
 
 | Package | Version | The SDK uses it for |
 |---|---|---|
-| `react-native-webview` | 14 or later | Hesabe's payment page, the card form and the Apple Pay button. |
-| `@react-native-async-storage/async-storage` | 2 or later | The tokens of payments in flight, kept across launches. |
-| `react-native-safe-area-context` | 5 or later | Keeping the sheet clear of the status bar and the home indicator. |
+| `react-native-webview` | 14 | Hesabe's payment page, the card form and the Apple Pay button. |
+| `@react-native-async-storage/async-storage` | 2 | The tokens of payments in flight, kept across launches. |
+| `react-native-safe-area-context` | 5 | Keeping the sheet clear of the status bar and the home indicator. |
 
 - No native code of its own and no config plugin. The package is TypeScript source, which
   Metro compiles with your app. An app written in JavaScript uses it the same way.
 - No permission beyond internet access, which a React Native app has already, and no
   entry in `AndroidManifest.xml` or `Info.plist`. Banking apps are opened with
   `Linking.openURL`, which needs no declared schemes.
+
+What ran on which versions. The three packages are in the order of the table above:
+
+| React Native | React | Expo SDK | The three packages | What ran |
+|---|---|---|---|---|
+| 0.88.1 | 19.3.0 | 58 | 14.0.1, 2.2.0, 5.11.1 | The example in this repository: payments on an Android emulator and on an iOS simulator. |
+| 0.88.1 | 19.3.0 | none | 14.0.1, 2.2.0, 5.11.1 | A new React Native Community CLI app with the package installed from Git: type-check, a Jest test, a bundle for iOS and a build for Android, on every push. No payment. |
+| 0.81.6 | 19.1.4 | none | 14.0.1, 2.2.0, 5.11.1 | The same app and the same checks, on every push. No payment. |
+
+Nothing else has been run: no Expo SDK before 58, no `react-native-webview` 13 or 15 and
+later, no async-storage 3.
 
 The package has two entry points:
 
@@ -72,7 +83,7 @@ is installed from this repository, at the tag of the version.
 
 ```sh
 npm install github:hesabe-tech-team/api2-kit-react-native#1.0.0
-npm install react-native-webview @react-native-async-storage/async-storage react-native-safe-area-context
+npm install react-native-webview@14 @react-native-async-storage/async-storage@2 react-native-safe-area-context@5
 cd ios && pod install
 ```
 
@@ -86,11 +97,11 @@ npm install github:hesabe-tech-team/api2-kit-react-native#1.0.0
 npx expo install react-native-webview @react-native-async-storage/async-storage react-native-safe-area-context
 ```
 
-`npx expo install` picks the versions of the three packages that match your Expo SDK.
-There is no config plugin to add to `app.json`. Build the app as you do already, with
-`npx expo run:android`, `npx expo run:ios` or EAS Build. The demo in
-[`example/`](../example) is an Expo app built this way. The SDK has not been run in Expo
-Go.
+`npx expo install` picks the versions of the three packages that match your Expo SDK. On
+SDK 58 they are 14.0.1, 2.2.0 and 5.11.1. There is no config plugin to add to
+`app.json`. Build the app as you do already, with `npx expo run:android`,
+`npx expo run:ios` or EAS Build. The demo in [`example/`](../example) is an Expo app
+built this way. The SDK has not been run in Expo Go.
 
 ### What the install gives you
 
@@ -103,6 +114,44 @@ settings.
 
 Check: `import { HesabeCheckoutSheet } from '@hesabe-pay/react-native'` type-checks, and
 the app builds for Android and for iOS.
+
+### If your app has Jest tests
+
+A test that imports a screen with the SDK in it needs two additions. Jest compiles
+nothing in `node_modules` until it is told to, and the package is TypeScript source:
+without the first addition the test stops with `SyntaxError: Unexpected token 'export'`
+in `node_modules/@hesabe-pay/react-native`. Jest also runs in Node, where the native
+modules the SDK stands on have no native side.
+
+In `jest.config.js`, add `@hesabe-pay` to the packages Jest compiles and name a setup
+file. Keep the `preset` line your app has:
+
+```js
+module.exports = {
+  preset: '@react-native/jest-preset',
+  transformIgnorePatterns: [
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@hesabe-pay)/)',
+  ],
+  setupFiles: ['./jest.setup.js'],
+};
+```
+
+In `jest.setup.js`, give the two native modules a stand-in:
+
+```js
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('react-native-webview', () => ({ WebView: 'WebView' }));
+```
+
+The pattern is React Native's own with `@hesabe-pay` added. Both files are the ones in
+[`.github/consumer/`](../.github/consumer), which CI copies into a new React Native
+Community CLI app before it runs that app's test, on React Native 0.88.1 and 0.81.6.
+With the `jest-expo` preset, add `@hesabe-pay` to that preset's own pattern. That has
+not been run.
+
+Check: `npm test` passes with a test that renders a screen holding the sheet.
 
 ## Step 2. Create the session on your server
 
@@ -888,3 +937,8 @@ from a value the app sends.
   `hesabe-assets-ir.s3.eu-west-1.amazonaws.com`.
 - The app does not build after the SDK is added: the three packages from Step 1 are
   native modules. Install them in the app itself, and run `pod install` for iOS.
+- npm warns about a peer dependency of `@hesabe-pay/react-native`: the app has another
+  major version of one of the three packages than [Requirements](#requirements) names.
+- A Jest test stops with `SyntaxError: Unexpected token 'export'` in
+  `node_modules/@hesabe-pay/react-native`: Jest compiles nothing in `node_modules` until
+  it is told to. [If your app has Jest tests](#if-your-app-has-jest-tests) has the line.

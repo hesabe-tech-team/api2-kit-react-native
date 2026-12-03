@@ -132,27 +132,34 @@ jobs:
       - name: Create an app with the React Native Community CLI
         working-directory: ${{ runner.temp }}
         run: npx --yes @react-native-community/cli@latest init Consumer --version ${{ matrix.react-native }} --skip-git-init --install-pods false
-      - name: Install the SDK from this commit, and what it stands on
+      # The two commands of the README's Step 2. Only the address differs: the README
+      # names Hesabe's repository and the version's tag, this names the commit under test.
+      - name: Install the SDK from this commit, and what it stands on, as the README says
         working-directory: ${{ runner.temp }}/Consumer
         run: |
-          npm install \
-            "git+https://github.com/${{ github.repository }}.git#${{ github.sha }}" \
-            react-native-webview@14.0.1 \
-            @react-native-async-storage/async-storage@2.2.0 \
-            react-native-safe-area-context
-          npm ls @hesabe-pay/react-native
+          npm install "git+https://github.com/${{ github.repository }}.git#${{ github.sha }}"
+          npm install react-native-webview@14 @react-native-async-storage/async-storage@2 react-native-safe-area-context@5
+          npm ls @hesabe-pay/react-native react-native-webview @react-native-async-storage/async-storage react-native-safe-area-context react react-native
       - name: Use the SDK in the app
         working-directory: ${{ runner.temp }}/Consumer
-        run: cp "$GITHUB_WORKSPACE/.github/consumer/App.tsx" App.tsx
+        run: |
+          cp "$GITHUB_WORKSPACE/.github/consumer/App.tsx" App.tsx
+          mv jest.config.js jest.template.js
+          cp "$GITHUB_WORKSPACE/.github/consumer/jest.config.js" "$GITHUB_WORKSPACE/.github/consumer/jest.setup.js" .
+      # The package is TypeScript source, so this compiles the SDK's own files under the
+      # app's compiler settings, not only its declarations.
       - name: Type-check as an app does
         working-directory: ${{ runner.temp }}/Consumer
         run: npx tsc --noEmit
+      # The template's test renders `App`, which now imports the SDK and mounts the sheet.
+      - name: Run the app's Jest test with the SDK in it
+        working-directory: ${{ runner.temp }}/Consumer
+        run: npm test
       - name: Bundle for iOS
         working-directory: ${{ runner.temp }}/Consumer
         run: >
           npx react-native bundle --platform ios --dev false --entry-file index.js
           --bundle-output "$RUNNER_TEMP/ios.jsbundle"
       - name: Build for Android
-        if: matrix.react-native == '0.88.1'
         working-directory: ${{ runner.temp }}/Consumer/android
         run: ./gradlew assembleDebug -PreactNativeArchitectures=x86_64 --console=plain

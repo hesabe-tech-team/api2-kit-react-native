@@ -65,10 +65,11 @@ with, a declined card, and a hand-off to a banking app.
 4. For the Apple Pay button, on iOS: Apple Pay enabled on your account (email
    support@hesabe.com), and a domain of yours that Hesabe has registered with Apple (email
    itsupport@hesabe.com), where you host [`hosting/apple-pay.html`](hosting/apple-pay.html).
-5. React Native 0.81 or later with React 19, bare or with Expo. The SDK is developed and
-   tested on React Native 0.88.1 with the New Architecture and on Expo SDK 58. Only
-   0.88.1 has been run. An app on 0.81.6 with the package in it is type-checked and
-   bundled on every push.
+5. React Native 0.81 or later with React 19. With Expo, SDK 58 or later: Expo SDK 54 to
+   57 install `react-native-webview` 13, and the SDK asks for 14. Payments have been run
+   on React Native 0.88.1 with the New Architecture and Expo SDK 58 only. The
+   [integration guide](docs/INTEGRATION.md#requirements) lists what ran on which
+   versions.
 
 ## Step 1. Create the session on your server
 
@@ -124,7 +125,7 @@ In a bare React Native app:
 
 ```sh
 npm install github:hesabe-tech-team/api2-kit-react-native#1.0.0
-npm install react-native-webview @react-native-async-storage/async-storage react-native-safe-area-context
+npm install react-native-webview@14 @react-native-async-storage/async-storage@2 react-native-safe-area-context@5
 cd ios && pod install
 ```
 
@@ -135,11 +136,13 @@ npm install github:hesabe-tech-team/api2-kit-react-native#1.0.0
 npx expo install react-native-webview @react-native-async-storage/async-storage react-native-safe-area-context
 ```
 
-| Your app installs | The SDK uses it for |
-|---|---|
-| `react-native-webview` | Hesabe's payment page, the card form and the Apple Pay button. |
-| `@react-native-async-storage/async-storage` | The tokens of payments in flight, kept across launches. |
-| `react-native-safe-area-context` | Keeping the sheet clear of the status bar and the home indicator. |
+| Your app installs | Version | The SDK uses it for |
+|---|---|---|
+| `react-native-webview` | 14 | Hesabe's payment page, the card form and the Apple Pay button. |
+| `@react-native-async-storage/async-storage` | 2 | The tokens of payments in flight, kept across launches. |
+| `react-native-safe-area-context` | 5 | Keeping the sheet clear of the status bar and the home indicator. |
+
+`npx expo install` picks the versions for your Expo SDK, which on SDK 58 are these.
 
 The package is TypeScript source. Metro compiles it with your app, and there is no
 native code of its own to link and no config plugin to add. The
@@ -614,6 +617,13 @@ a card payment left at 3-D Secure, not a declined card.
   payment is settled by Step 7 at the next launch.
 - The app does not build after the SDK is added: the three packages from Step 2 are
   native modules. Install them in the app itself, and run `pod install` for iOS.
+- npm warns about a peer dependency of `@hesabe-pay/react-native`: the app has another
+  major version of one of the three packages than the table in Step 2 names.
+- A Jest test stops with `SyntaxError: Unexpected token 'export'` in
+  `node_modules/@hesabe-pay/react-native`: Jest compiles nothing in `node_modules` until
+  it is told to.
+  [If your app has Jest tests](docs/INTEGRATION.md#if-your-app-has-jest-tests) has the
+  line.
 
 ## Licence
 
