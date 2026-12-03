@@ -57,8 +57,10 @@ jobs:
 
   ios:
     name: Example, iOS
-    # Expo SDK 58 does not compile with Xcode 26.3, the newest on the macOS 15 images.
-    runs-on: macos-26
+    # Expo SDK 58 builds with Xcode 26.6, on the macOS 26 images, and not with Xcode 26.3.
+    # The Intel image is used because its runners start at once. A job for the arm64
+    # image can wait in the queue until GitHub cancels it.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
