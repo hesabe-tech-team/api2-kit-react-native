@@ -96,8 +96,13 @@ jobs:
             | tail -n 200
 
   install-from-git:
-    name: Install from Git into a new app
+    name: Install from Git into a new app, React Native ${{ matrix.react-native }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The version the SDK is developed on, and the earliest one it asks for.
+        react-native: ['0.88.1', '0.81.6']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -110,7 +115,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Create an app with the React Native Community CLI
         working-directory: ${{ runner.temp }}
-        run: npx --yes @react-native-community/cli@latest init Consumer --version 0.88.1 --skip-git-init --install-pods false
+        run: npx --yes @react-native-community/cli@latest init Consumer --version ${{ matrix.react-native }} --skip-git-init --install-pods false
       - name: Install the SDK from this commit, and what it stands on
         working-directory: ${{ runner.temp }}/Consumer
         run: |
@@ -132,5 +137,6 @@ jobs:
           npx react-native bundle --platform ios --dev false --entry-file index.js
           --bundle-output "$RUNNER_TEMP/ios.jsbundle"
       - name: Build for Android
+        if: matrix.react-native == '0.88.1'
         working-directory: ${{ runner.temp }}/Consumer/android
         run: ./gradlew assembleDebug -PreactNativeArchitectures=x86_64 --console=plain
