@@ -119,7 +119,7 @@ function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => voi
       // A payment still in flight keeps its token, and `recoverPayments()` reports it
       // at the next launch.
       isMounted.current = false;
-      clearTimeout(timer.current);
+      stop(timer.current);
     };
   }, []);
 
@@ -166,7 +166,7 @@ function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => voi
     const paying = token.current;
     if (!isProcessing.current || paying === undefined) return;
     token.current = undefined;
-    clearTimeout(timer.current);
+    stop(timer.current);
     const result = await new HesabeClient(environment).settle(paying, { afterReturn: true });
     // A pending or unconfirmed payment is left for recoverPayments() at the next launch.
     if (result.kind === 'paid' || result.kind === 'cardSaved' || result.kind === 'failed') {
@@ -269,6 +269,14 @@ function Button(props: HesabeApplePayButtonProps & { readonly onRetry: () => voi
       ) : null}
     </View>
   );
+}
+
+/**
+ * Stops a timer that may not have been started. React Native 0.81 types
+ * `clearTimeout` as taking a number, so `undefined` is kept away from it.
+ */
+function stop(timer: ReturnType<typeof setTimeout> | undefined): void {
+  if (timer !== undefined) clearTimeout(timer);
 }
 
 const styles = StyleSheet.create({
