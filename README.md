@@ -596,6 +596,8 @@ a card payment left at 3-D Secure, not a declined card.
   your server sent.
 - `notStarted` with a `rejected` error, "the payment page answered HTTP 403": Hesabe
   refused to serve the card form. It is served to in-app web views only.
+- `notStarted` with a `connection` error, "the payment page did not finish loading": on
+  iOS the first page had not finished loading after 60 seconds.
 - The card form has no "save" checkbox: the session has no `customer_id`, or `saveCard`
   is not `true`.
 - The card form says "This card is already saved": charge the saved card from your server.

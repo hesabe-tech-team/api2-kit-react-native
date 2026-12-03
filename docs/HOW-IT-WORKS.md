@@ -368,6 +368,11 @@ through `react-native-webview` 14. These are the places where that changes what 
   Hesabe:" and the message of the failed `fetch`. On Android that message is the
   system's own English text for the failure, where the iOS SDK shows iOS's sentence in
   the device's language.
+- **iOS times the first page.** On iOS the library reports a load that fails before
+  the page is committed, and has no event for one that fails after. A first page that
+  has not finished loading after 60 seconds therefore ends as a page that never showed.
+  The loader is lifted only by a page that finished loading, never by the timer. On
+  Android the web view reports every failed load, and no timer runs.
 - **A page that fails after it was shown is settled as a return.** Five lookups, and no
   transaction is `unconfirmed` with the token kept, as the table above has it. The iOS
   SDK asked once there and reported `notStarted` when this was written, in December

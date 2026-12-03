@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import { HesabeError, HesabePendingPayments, HesabeSession, type PaymentResult } from '../src/core';
@@ -12,11 +13,13 @@ import {
   openPage,
   page,
   paid,
+  texts,
   token,
   update,
   wait,
   withTestClock,
 } from './render';
+import { webViewCalls } from './stubs/WebView';
 import { fixture, hex } from './support';
 
 // The checkout sheet as a component, with a stand-in for its web view. The test plays
@@ -64,6 +67,7 @@ function failLoad(renderer: Renderer, description = 'net::ERR_INTERNET_DISCONNEC
 }
 
 afterEach(async () => {
+  jest.restoreAllMocks();
   await HesabePendingPayments.resolve(token);
 });
 
@@ -192,4 +196,56 @@ test('Cancel with no transaction is canceled, asked about once', async () => {
   expect(kinds(results)).toEqual(['canceled']);
   expect(hesabe.count('transaction/enquire')).toBe(1);
   expect(await pendingTokens()).toEqual([]);
+});
+
+// MARK: - A first page that never finishes
+
+test('on iOS a first page that does not finish loading ends after 60 seconds', async () => {
+  const hesabe = fakeHesabe();
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+
+  // WebKit commits the page and the load then stalls: no event says so.
+  await wait(59_000);
+  expect(results).toEqual([]);
+  expect(texts(renderer)).toContain('Opening the payment page…');
+
+  await wait(2_500);
+  const result = results[0];
+  if (result?.kind !== 'notStarted') throw new Error(result?.kind);
+  expect(result.error.kind).toBe('connection');
+  expect(result.error.message).toContain('did not finish loading');
+  expect(hesabe.count('transaction/enquire')).toBe(1);
+  expect(webViewCalls).toContain('stopLoading');
+  expect(await pendingTokens()).toEqual([]);
+});
+
+test('a page that finished loading is not ended by the timer', async () => {
+  fakeHesabe();
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  await wait(50_000);
+  await load(renderer, 'https://www.kpaytest.com.kw/kpg/paymentpage.htm');
+
+  // A customer who takes their time on KNET's page.
+  await wait(300_000);
+  expect(results).toEqual([]);
+  expect(page(renderer)).toBeDefined();
+
+  await cancel(renderer);
+  expect(kinds(results)).toEqual(['canceled']);
+});
+
+test('on Android the web view reports every failed load, and no timer runs', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  fakeHesabe();
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+
+  await wait(300_000);
+  expect(results).toEqual([]);
+  expect(page(renderer)).toBeDefined();
+
+  await cancel(renderer);
+  expect(kinds(results)).toEqual(['canceled']);
 });

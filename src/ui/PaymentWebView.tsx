@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 import { HesabeError, type ReturnURLs } from '../core';
@@ -20,6 +20,13 @@ export type PageOutcome =
    * have been paid, after it a payment may have been sent.
    */
   | { readonly kind: 'failed'; readonly error: HesabeError; readonly afterFirstPage: boolean };
+
+/**
+ * How long the first page may take to finish loading on iOS before the flow ends as a
+ * page that never showed. Hesabe's hosted page has taken more than six seconds on a
+ * slow simulator, so the time is generous.
+ */
+const FIRST_PAGE_TIMEOUT = 60_000;
 
 /**
  * Shows Hesabe's payment page and reports when the payment flow has ended. It never
@@ -69,6 +76,24 @@ export function PaymentWebView(props: {
     },
     [finish],
   );
+
+  // On iOS the library reports a load that fails before the page is committed, and
+  // has no event for one that fails after. A first page that stops there would leave
+  // the loader up until Cancel, so its time is limited. The loader itself is lifted
+  // only by a page that finished loading, never by this timer.
+  const failNow = useRef(fail);
+  useEffect(() => {
+    failNow.current = fail;
+  }, [fail]);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return undefined;
+    const timer = setTimeout(() => {
+      if (shown.current) return;
+      failNow.current(HesabeError.connection('the payment page did not finish loading'));
+      webView.current?.stopLoading();
+    }, FIRST_PAGE_TIMEOUT);
+    return () => clearTimeout(timer);
+  }, []);
 
   /** Every event funnels through here, so they cannot disagree. */
   const endIfReturn = useCallback(

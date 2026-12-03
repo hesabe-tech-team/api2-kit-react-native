@@ -256,6 +256,7 @@ when the payment has a result.
 | Swiping it away | Not possible. | Not applicable. |
 | The Back button | | Acts as Cancel: Hesabe is asked once, as after Cancel. |
 | The Apple Pay types in the method list | Offered when the account has them. | Never offered. |
+| A first page that does not load | Reported at once when no connection can be made. A load that stalls later ends after 60 seconds. | Reported at once. |
 
 The sheet brings its own `SafeAreaProvider` inside its modal, so it works whether or not
 your app has one. One sheet presents one payment at a time: a second `present` while a
@@ -863,6 +864,8 @@ from a value the app sends.
   your server sent.
 - `notStarted` with a `rejected` error, "the payment page answered HTTP 403": Hesabe
   refused to serve the card form. It is served to in-app web views only.
+- `notStarted` with a `connection` error, "the payment page did not finish loading": on
+  iOS the first page had not finished loading after 60 seconds.
 - The card form has no "save" checkbox: the session has no `customer_id`, or `saveCard`
   is not `true`.
 - The card form says "This card is already saved": charge the saved card from your server.
