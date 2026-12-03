@@ -471,11 +471,16 @@ web view.
   "Try again" opened the KNET page.
 - The sheet was run in dark mode and in Arabic on the same emulator: the method list,
   the loaders and a KNET payment.
+- The example was driven on an iOS simulator in GitHub Actions (iPhone 17, iOS 26.2,
+  a release build made with Xcode 26.6) against the sandbox on 3 December 2026: the
+  method list, KNET's page opened and cancelled, and a card payment in the card form
+  through 3-D Secure. Each ended on the result screen. A KNET payment was not completed
+  there.
 - The Hesabe calls above and their answers were first read on the sandbox with the iOS
   SDK in November 2026.
-- Not run: iOS. The example is compiled for the iOS simulator by GitHub Actions and
-  nothing in it has been run there. What these guides say about iOS comes from the code
-  and from the iOS SDK.
+- Not run: an iPhone or an iPad. On iOS, saved cards, the Indirect Method page, the
+  payment settled at the next launch, dark mode and Arabic have not been run either.
+  What these guides say about them on iOS comes from the code and from the iOS SDK.
 - Not run: the Apple Pay button on a device, as [Apple Pay](#apple-pay) says.
 - Not run: American Express, which the sandbox lists and which was not paid with, and a
   declined card.

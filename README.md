@@ -41,12 +41,17 @@ also cut while the sheet read a session: the sheet offered "Try again", and with
 connection back the payment page opened. The sheet was also run in dark mode and in
 Arabic. The screenshots in the guides are from that run.
 
-Not run: iOS. The example is compiled for the iOS simulator and nothing in it has been
-run there, so every statement about iOS in these guides comes from the code and from the
-iOS SDK. The Apple Pay button has not been run on a device, as
-[Step 5](#why-the-button-is-a-web-view) says. Also not run: American Express, which the
-sandbox lists and which was not paid with, a declined card, and a hand-off to a banking
-app.
+On an iOS simulator in GitHub Actions (iPhone 17, iOS 26.2) the example was driven
+against the sandbox on 3 December 2026: the method list, KNET's page opened and
+cancelled, and a card payment in the card form through 3-D Secure. Each ended on the
+result screen. A KNET payment was not completed there.
+
+Not run: an iPhone or an iPad. On iOS, saved cards, the Indirect Method page, the
+payment settled at the next launch, dark mode and Arabic have not been run either: what
+these guides say about them on iOS comes from the code and from the iOS SDK. The Apple
+Pay button has not been run on a device, as [Step 5](#why-the-button-is-a-web-view)
+says. Also not run: American Express, which the sandbox lists and which was not paid
+with, a declined card, and a hand-off to a banking app.
 
 ## What you need before starting
 
@@ -61,7 +66,8 @@ app.
    itsupport@hesabe.com), where you host [`hosting/apple-pay.html`](hosting/apple-pay.html).
 5. React Native 0.81 or later with React 19, bare or with Expo. The SDK is developed and
    tested on React Native 0.88.1 with the New Architecture and on Expo SDK 58. Only
-   0.88.1 has been run.
+   0.88.1 has been run. An app on 0.81.6 with the package in it is type-checked and
+   bundled on every push.
 
 ## Step 1. Create the session on your server
 
@@ -450,8 +456,9 @@ npx expo run:android
 ```
 
 `npx expo run:ios` runs it on an iOS simulator. The first run generates the native
-project and builds it, so it needs the Android SDK with JDK 17, or Xcode. There is no
-server to start.
+project and builds it, so it needs the Android SDK with JDK 17, or Xcode. Expo SDK 58,
+which the demo is on, built with Xcode 26.6 and did not build with Xcode 26.3. There is
+no server to start.
 
 The demo runs the SDK from `src/`, one folder up: `example/metro.config.js` points Metro
 there. An app of your own needs none of that. It installs the package as in Step 2.

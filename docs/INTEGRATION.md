@@ -21,7 +21,8 @@ The code comes from the complete app in [`example/`](../example).
 
 - React Native 0.81 or later with React 19, bare or with Expo. The SDK is developed and
   tested on React Native 0.88.1 with the New Architecture and on Expo SDK 58. Only
-  0.88.1 has been run.
+  0.88.1 has been run. An app on 0.81.6 with the package in it is type-checked and
+  bundled on every push.
 - Android and iOS, in the versions your React Native version supports.
 - Three packages in your app, which the SDK names as peer dependencies:
 
@@ -806,8 +807,9 @@ npx expo run:android
 ```
 
 `npx expo run:ios` runs it on an iOS simulator. The first run generates the native
-project and builds it, so it needs the Android SDK with JDK 17, or Xcode. There is no
-server to start.
+project and builds it, so it needs the Android SDK with JDK 17, or Xcode. Expo SDK 58,
+which the demo is on, built with Xcode 26.6 and did not build with Xcode 26.3. There is
+no server to start.
 
 The demo runs the SDK from `src/`, one folder up: `example/metro.config.js` points Metro
 there. An app of your own needs none of that.
