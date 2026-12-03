@@ -4,7 +4,16 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/', 'coverage/', 'example/android/', 'example/ios/', '**/.expo/'],
+    ignores: [
+      '**/node_modules/',
+      'coverage/',
+      'example/android/',
+      'example/ios/',
+      '**/.expo/',
+      // The app CI builds after installing the package from Git. It is type-checked
+      // there, inside that app, where its imports resolve.
+      '.github/consumer/',
+    ],
   },
   js.configs.recommended,
   {
