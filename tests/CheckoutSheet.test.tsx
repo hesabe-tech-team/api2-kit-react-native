@@ -340,3 +340,29 @@ test("a return URL with the app's own scheme ends the payment from its error", a
   expect(kinds(results)).toEqual(['paid']);
   expect(webViewCalls).not.toContain('goBack');
 });
+
+// MARK: - The web view's settings
+
+/** The props a script would reach a page through. */
+const scriptProps = [
+  'onMessage',
+  'injectedJavaScript',
+  'injectedJavaScriptBeforeContentLoaded',
+  'injectedJavaScriptObject',
+];
+
+test('the payment page opens a new window in place and is given no script', async () => {
+  fakeHesabe();
+  const renderer = await mount(sheet(new HesabeSession(hex), []));
+  const props = openPage(renderer);
+
+  // Android loads a `target="_blank"` page in the same view with this switched off. iOS
+  // does when no handler for new windows is set.
+  expect(props['setSupportMultipleWindows']).toBe(false);
+  expect(props['onOpenWindow']).toBeUndefined();
+  // WebKit switches Apple Pay off in a web view the app has injected script into.
+  expect(props['enableApplePay']).toBe(true);
+  for (const name of scriptProps) expect(props[name]).toBeUndefined();
+
+  await cancel(renderer);
+});

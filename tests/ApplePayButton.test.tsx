@@ -14,6 +14,7 @@ import {
   withTestClock,
   wait,
 } from './render';
+import { WebView } from './stubs/WebView';
 import { fixture, hex } from './support';
 
 // The Apple Pay button as a component, with a stand-in for its web view. The test
@@ -204,4 +205,29 @@ test('a prop that changes while Hesabe charges loads nothing again', async () =>
   const during = renderer.root.findByType(ApplePayWebButton).props as { pageURL: string };
   expect(during.pageURL).toBe(address.pageURL);
   expect(texts(renderer)).toContain('Processing');
+});
+
+test("the button's page refuses a new window and is given no script", async () => {
+  fakeHesabe();
+  const renderer = await mount(
+    <HesabeApplePayButton
+      session={new HesabeSession(hex)}
+      configuration={configuration}
+      onResult={() => undefined}
+    />,
+  );
+  const props = renderer.root.findByType(WebView).props;
+
+  // With a handler set, the library opens no window, and this handler does nothing.
+  expect(typeof props['onOpenWindow']).toBe('function');
+  // WebKit switches Apple Pay off in a web view the app has injected script into.
+  expect(props['enableApplePay']).toBe(true);
+  for (const name of [
+    'onMessage',
+    'injectedJavaScript',
+    'injectedJavaScriptBeforeContentLoaded',
+    'injectedJavaScriptObject',
+  ]) {
+    expect(props[name]).toBeUndefined();
+  }
 });
