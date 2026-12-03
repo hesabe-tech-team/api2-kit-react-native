@@ -33,8 +33,9 @@ The code comes from the complete app in [`example/`](../example).
 
 - No native code of its own and no config plugin. The package is TypeScript source, which
   Metro compiles with your app. An app written in JavaScript uses it the same way.
-- No permission, and no entry in `AndroidManifest.xml` or `Info.plist`. Banking apps are
-  opened with `Linking.openURL`, which needs no declared schemes.
+- No permission beyond internet access, which a React Native app has already, and no
+  entry in `AndroidManifest.xml` or `Info.plist`. Banking apps are opened with
+  `Linking.openURL`, which needs no declared schemes.
 
 The package has two entry points:
 
@@ -459,11 +460,12 @@ const configuration: HesabeConfiguration = {
 };
 ```
 
-Then place the button in your own screen, with a session from Step 2:
+Then place the button in your own screen, with a session from Step 2. The button needs
+its session from the start, so draw it once your server has answered:
 
 ```tsx
 <HesabeApplePayButton
-  session={session}
+  session={applePaySession}
   configuration={configuration}
   method={PaymentMethod.applePayKNETDebit}
   buttonType="buy"

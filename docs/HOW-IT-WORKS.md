@@ -349,6 +349,10 @@ through `react-native-webview` 14. These are the places where that changes what 
   the next payment opens.
 - **Android reports a failed load as finished, then as failed.** The SDK lifts the
   loader one frame after "finished", so the failure is seen first.
+- **A lost connection is worded by React Native.** The sheet shows "Could not reach
+  Hesabe:" and the message of the failed `fetch`. On Android that message is the
+  system's own English text for the failure, where the iOS SDK shows iOS's sentence in
+  the device's language.
 - **The Apple Pay button refuses new windows with a handler.** The library does not say
   whether a navigation has a target frame under the New Architecture, which is how the
   iOS SDK tells a new window apart.
@@ -462,6 +466,9 @@ web view.
 - In the same run a card payment was left at 3-D Secure and the app was closed. At its
   next launch `recoverPayments()` returned the payment as failed, and the example opened
   it as a result.
+- In the same run the connection was cut while the sheet read a session. The sheet
+  showed "Could not reach Hesabe" with a "Try again" button. With the connection back,
+  "Try again" opened the KNET page.
 - The sheet was run in dark mode and in Arabic on the same emulator: the method list,
   the loaders and a KNET payment.
 - The Hesabe calls above and their answers were first read on the sandbox with the iOS
@@ -472,7 +479,6 @@ web view.
 - Not run: the Apple Pay button on a device, as [Apple Pay](#apple-pay) says.
 - Not run: American Express, which the sandbox lists and which was not paid with, and a
   declined card.
-- Not run: a hand-off to a banking app, a page that opens a new window, an HTTP error on
-  the first page, and a lost connection while the session is read. The rules for the
-  first two are unit tested.
+- Not run: a hand-off to a banking app, a page that opens a new window, and an HTTP
+  error on the first page. The rules for the first two are unit tested.
 - Not run: Expo Go, and any React Native version other than 0.88.1.

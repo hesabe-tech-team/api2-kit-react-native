@@ -36,15 +36,17 @@ Android's Back button, a card payment in the card form through 3-D Secure, a pay
 that saves the card, a card saved without a charge, a charge on that saved card,
 removing a card, the method list, the Indirect Method page, and a card payment left at
 3-D Secure that the app settled as failed at its next launch. Each payment ended on the
-result screen with the server's own confirmation beside the SDK's. The sheet was also
-run in dark mode and in Arabic. The screenshots in the guides are from that run.
+result screen with the server's own confirmation beside the SDK's. The connection was
+also cut while the sheet read a session: the sheet offered "Try again", and with the
+connection back the payment page opened. The sheet was also run in dark mode and in
+Arabic. The screenshots in the guides are from that run.
 
 Not run: iOS. The example is compiled for the iOS simulator and nothing in it has been
 run there, so every statement about iOS in these guides comes from the code and from the
 iOS SDK. The Apple Pay button has not been run on a device, as
 [Step 5](#why-the-button-is-a-web-view) says. Also not run: American Express, which the
-sandbox lists and which was not paid with, a declined card, a hand-off to a banking app,
-and a lost connection while the session is read.
+sandbox lists and which was not paid with, a declined card, and a hand-off to a banking
+app.
 
 ## What you need before starting
 
@@ -289,11 +291,12 @@ shown.
 ## Step 5. Add the Apple Pay button
 
 The button is for iOS. On Android `HesabeApplePayButton` draws nothing, so the same
-screen serves both platforms.
+screen serves both platforms. The button needs its session from the start, so draw it
+once your server has answered.
 
 ```tsx
 <HesabeApplePayButton
-  session={session}
+  session={applePaySession}
   configuration={configuration}
   method={PaymentMethod.applePayKNETDebit}
   buttonType="buy"
