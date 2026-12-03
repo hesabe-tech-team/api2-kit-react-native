@@ -918,8 +918,9 @@ from a value the app sends.
 ## If something goes wrong
 
 - `notStarted` with a `rejected` error, "Failed to decrypt data parameter": the string is
-  not `response.data`, the session was already used, or it was created on the other
-  environment.
+  not `response.data`, or the session was created on the other environment.
+- `notStarted` with a `rejected` error, "Checkout session not found or already
+  processed": the session was paid already. A session is single use.
 - `notStarted` with a `configuration` error, "none of the requested payment methods is
   enabled for this session": the methods you passed are not enabled on the account. Ask
   Hesabe to enable them. On Android an Apple Pay type is never offered.

@@ -149,9 +149,10 @@ The SDK reads the gateway from the session and does not ask the app to know it:
   lists it for the account, opens Hesabe's payment page for that card type instead.
 
 Hesabe serves the card form to in-app web views only. A browser, and an iPad web view
-that asks for desktop pages, get HTTP 403 (sandbox, November 2026, with the iOS SDK). On
-iOS the SDK asks for the mobile page on every device. Android's web view is served the
-form as it is: a card was paid in it on an Android 16 emulator on 3 December 2026.
+that asks for desktop pages, get HTTP 403 (sandbox, November 2026, with the iOS SDK),
+and so did a command-line client on 4 December 2026. On iOS the SDK asks for the mobile
+page on every device. Android's web view is served the form as it is: a card was paid in
+it on an Android 16 emulator on 4 December 2026.
 
 ## How the result is decided
 
@@ -418,16 +419,15 @@ of `sandbox.hesabe.com` were in the web view's cookie file.
 
 ## The Hesabe calls
 
-The answers were read on the sandbox with the iOS SDK in November 2026. This SDK makes
-the same calls:
+These are the calls the iOS SDK makes, and this SDK makes the same ones:
 
 | Call | Who makes it | Answer |
 |---|---|---|
 | `POST checkout` | Your server | The session's `token` and `response.data`. |
-| `GET api/checkout-details?data=<data>` | The SDK | The session's token, amount, currency and enabled payment types. HTTP 400 for a session that is malformed, already used or from the other environment. |
+| `GET api/checkout-details?data=<data>` | The SDK | The session's token, amount, currency and enabled payment types. |
 | `GET payment?data=<data>` | The SDK | Hesabe's page with every method. |
 | `GET payment?data=<data>&paymentType=1` | The SDK | A redirect straight to KNET. |
-| `GET pay/webview?data=<data>&locale=en` | The SDK | The embedded card form. HTTP 403 to anything but an in-app web view. |
+| `GET pay/webview?data=<data>&locale=en` | The SDK | The embedded card form. |
 | `GET api/transaction/enquire/<token>` | The SDK | The transaction once one exists; 404 "Transaction not found" before. |
 | `GET api/transaction/<token>` | Your server | Hesabe's record of the payment, for the confirmation. |
 | `POST api/direct-payment/customer` | Your server | The `customer_id` saved cards belong to. |
@@ -435,8 +435,23 @@ the same calls:
 | `POST api/direct-payment/charge-card` | Your server | The charge, `CAPTURED` when paid. |
 | `DELETE api/direct-payment/cards/{cardId}` | Your server | The card is removed. |
 
-This SDK and the example's stand-in server made every call in this table from an
-Android emulator on 3 December 2026, and got these answers.
+This SDK and the example's stand-in server made the calls in this table from an Android
+emulator against the sandbox on 4 December 2026, on commit `0dbd58c`, and got these
+answers. The one exception is `POST api/direct-payment/customer`: the example creates
+its customer once and keeps it, and that call was made on 3 December 2026.
+
+Hesabe's refusals, as seen on the sandbox on 4 December 2026:
+
+| Asked | Hesabe answered |
+|---|---|
+| `api/checkout-details` with a well-formed string that is not a session | HTTP 400, "Failed to decrypt data parameter" |
+| `api/checkout-details` with the session of a payment that was paid a minute before | HTTP 404, "Checkout session not found or already processed" |
+| `pay/webview` from a command-line client instead of a web view | HTTP 403 |
+| `api/transaction/enquire` for a session nobody paid | HTTP 404, "Transaction not found" |
+
+The SDK takes every answer to `api/checkout-details` other than HTTP 200 with a session
+in it as a refusal, and reports `notStarted` with Hesabe's message. Not seen with this
+SDK: a session made on the other environment, and a session that expired.
 
 The SDK's own calls are plain `fetch` requests with a timeout of 20 seconds. They ask for
 a fresh answer with a `Cache-Control: no-cache` header, so a lookup is never answered

@@ -537,20 +537,20 @@ The package has two entry points. `@hesabe-pay/react-native` has the sheet, the 
 button and everything in the core. `@hesabe-pay/react-native/core` is the core alone,
 with no React component in it, for an app that draws every screen itself.
 
-The Hesabe calls. The answers were read on the sandbox with the iOS SDK in November 2026,
-and this SDK makes the same calls:
+The Hesabe calls. They are the calls the iOS SDK makes:
 
 | Call | Answer |
 |---|---|
 | `GET api/checkout-details?data=<data>` | The session's token, amount, currency and enabled payment types. |
 | `GET payment?data=<data>` | Hesabe's page with every method. |
 | `GET payment?data=<data>&paymentType=1` | A redirect straight to KNET. |
-| `GET pay/webview?data=<data>&locale=en` | The embedded card form. HTTP 403 to anything but an in-app web view. |
+| `GET pay/webview?data=<data>&locale=en` | The embedded card form. HTTP 403 to a client that is not an in-app web view. |
 | `GET api/transaction/enquire/<token>` | The transaction once one exists; 404 "Transaction not found" before. `SUCCESSFUL` when paid, `FAILED` when declined, `AUTHORIZED` with amount `0.000` for a saved card. |
 
-This SDK made each of these calls from the Android emulator on 3 December 2026 and got
-these answers, with two exceptions. The HTTP 403 was not tried. The `FAILED` it read was
-a card payment left at 3-D Secure, not a declined card.
+This SDK made each of these calls from the Android emulator on 4 December 2026, on
+commit `0dbd58c`, and got these answers, with two exceptions. The HTTP 403 was the answer
+to a command-line client. The `FAILED` was read on 3 December 2026, from a card payment
+left at 3-D Secure, not from a declined card.
 
 ### Things that matter
 
@@ -589,8 +589,9 @@ a card payment left at 3-D Secure, not a declined card.
 ## If something goes wrong
 
 - `notStarted` with a `rejected` error, "Failed to decrypt data parameter": the string is
-  not `response.data`, the session was already used, or it was created on the other
-  environment.
+  not `response.data`, or the session was created on the other environment.
+- `notStarted` with a `rejected` error, "Checkout session not found or already
+  processed": the session was paid already. A session is single use.
 - `notStarted` with a `configuration` error, "none of the requested payment methods is
   enabled for this session": the methods you passed are not enabled on the account. Ask
   Hesabe to enable them. On Android an Apple Pay type is never offered.
