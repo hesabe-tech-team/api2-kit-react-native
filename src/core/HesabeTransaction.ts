@@ -159,7 +159,10 @@ export type PaymentResult =
    * charged. Ask again with `HesabeClient.settle` or from your server.
    */
   | { readonly kind: 'unconfirmed'; readonly error: HesabeError }
-  /** The payment never started. Nothing was charged. */
+  /**
+   * The payment never started: the session was refused, or the first page never
+   * showed. Nothing was charged.
+   */
   | { readonly kind: 'notStarted'; readonly error: HesabeError };
 
 /** Builds each `PaymentResult`. */

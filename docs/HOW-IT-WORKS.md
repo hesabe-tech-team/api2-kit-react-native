@@ -156,26 +156,38 @@ form as it is: a card was paid in it on an Android 16 emulator on 3 December 202
 ## How the result is decided
 
 The flow in the web view ends in one of three ways: Hesabe navigates to a return URL, the
-customer taps Cancel, or the page fails to load. None of them says how the payment ended.
+customer taps Cancel, or a page fails to load. None of them says how the payment ended.
 Reaching `responseUrl` proves nothing, and the Apple Pay sheet says "Done" before Hesabe
 answers. So in every case the SDK asks Hesabe, with
 `GET api/transaction/enquire/<token>`:
 
-| What Hesabe has for the token | After a return | After Cancel |
-|---|---|---|
-| An attempt with status `SUCCESSFUL` | `paid` | `paid` |
-| An attempt with status `AUTHORIZED` and amount `0.000` | `cardSaved` | `cardSaved` |
-| An attempt with status `FAILED`, `CANCELLED` or `DECLINED` | `failed` | `failed` |
-| An attempt with any other status | `pending` | `pending` |
-| No transaction: HTTP 404 "Transaction not found" | `unconfirmed`, with a `noTransaction` error | `canceled` |
-| No answer from Hesabe | `unconfirmed` | `unconfirmed` |
+| What Hesabe has for the token | Result |
+|---|---|
+| An attempt with status `SUCCESSFUL` | `paid` |
+| An attempt with status `AUTHORIZED` and amount `0.000` | `cardSaved` |
+| An attempt with status `FAILED`, `CANCELLED` or `DECLINED` | `failed` |
+| An attempt with any other status | `pending` |
+| No answer from Hesabe | `unconfirmed`, with the error |
+| No transaction: HTTP 404 "Transaction not found" | By how the page ended, below. |
 
-- After a return a transaction is expected, so the lookup is repeated for about ten
-  seconds while Hesabe records it: five lookups at most, because Hesabe limits lookups.
+How the page ended decides how often Hesabe is asked, and what no transaction means:
+
+| How the page ended | Lookups | No transaction at Hesabe is |
+|---|---|---|
+| Hesabe navigated to a return URL | Five, over about ten seconds | `unconfirmed`, with a `noTransaction` error |
+| A page failed after the first page was shown | Five, over about ten seconds | `unconfirmed`, with a `noTransaction` error |
+| The customer tapped Cancel | One | `canceled` |
+| The first page failed before it was shown | One | `notStarted`, with the page's error |
+
+- After a return a transaction is expected, so the lookup is repeated while Hesabe
+  records it: five lookups at most, because Hesabe limits lookups.
+- A page that fails once the customer has had one in front of them is treated the same
+  way. The customer may have submitted it before the connection dropped. `unconfirmed`
+  keeps the payment's token, so `recoverPayments()` asks again at the next launch.
 - After Cancel there is one lookup. A customer who paid and then tapped Cancel still gets
   `paid`. Android's Back button is Cancel.
-- When the page failed to load and Hesabe has no transaction, the result is
-  `notStarted`: nothing was paid.
+- `notStarted` is only for a first page that never showed: there was nothing to pay on.
+  Its token is dropped.
 - A session Hesabe has recorded several attempts for is paid if any of them is.
 
 The statuses were read on the sandbox with the iOS SDK in November 2026: `SUCCESSFUL` for
@@ -356,6 +368,10 @@ through `react-native-webview` 14. These are the places where that changes what 
   Hesabe:" and the message of the failed `fetch`. On Android that message is the
   system's own English text for the failure, where the iOS SDK shows iOS's sentence in
   the device's language.
+- **A page that fails after it was shown is settled as a return.** Five lookups, and no
+  transaction is `unconfirmed` with the token kept, as the table above has it. The iOS
+  SDK asked once there and reported `notStarted` when this was written, in December
+  2026.
 - **The Apple Pay button refuses new windows with a handler.** The library does not say
   whether a navigation has a target frame under the New Architecture, which is how the
   iOS SDK tells a new window apart.

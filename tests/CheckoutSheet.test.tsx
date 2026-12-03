@@ -1,14 +1,17 @@
 import { act } from 'react-test-renderer';
 
-import { HesabePendingPayments, HesabeSession, type PaymentResult } from '../src/core';
+import { HesabeError, HesabePendingPayments, HesabeSession, type PaymentResult } from '../src/core';
 import { HesabeCheckoutSheet } from '../src/ui/HesabeCheckoutSheet';
 import { SheetBar } from '../src/ui/SheetBar';
 import {
   configuration,
   fakeHesabe,
+  load,
   mount,
+  notFound,
   openPage,
   page,
+  paid,
   token,
   update,
   wait,
@@ -46,6 +49,19 @@ async function cancel(renderer: Renderer): Promise<void> {
 }
 
 const kinds = (results: readonly PaymentResult[]) => results.map((result) => result.kind);
+
+const pendingTokens = async () => (await HesabePendingPayments.all()).map((one) => one.token);
+
+/** Plays a load that failed: no connection, or one that dropped. */
+function failLoad(renderer: Renderer, description = 'net::ERR_INTERNET_DISCONNECTED'): void {
+  const props = openPage(renderer);
+  act(() => {
+    props.onError({
+      preventDefault: () => undefined,
+      nativeEvent: { url: props.source.uri, description },
+    });
+  });
+}
 
 afterEach(async () => {
   await HesabePendingPayments.resolve(token);
@@ -110,4 +126,70 @@ test('a second session is ignored while one is being presented', async () => {
 
   await cancel(renderer);
   expect(kinds(results)).toEqual(['canceled']);
+});
+
+// MARK: - A page that fails
+
+test('a first page that fails with no transaction is notStarted', async () => {
+  const hesabe = fakeHesabe();
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  expect(await pendingTokens()).toEqual([token]);
+
+  failLoad(renderer);
+  await wait(1500);
+  const result = results[0];
+  if (result?.kind !== 'notStarted') throw new Error(result?.kind);
+  expect(result.error.message).toContain('ERR_INTERNET_DISCONNECTED');
+  // Nothing was on screen to pay with: Hesabe is asked once, and the token is dropped.
+  expect(hesabe.count('transaction/enquire')).toBe(1);
+  expect(await pendingTokens()).toEqual([]);
+});
+
+test('a page that fails after the first page was shown is settled as a return', async () => {
+  const hesabe = fakeHesabe();
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  await load(renderer, 'https://www.kpaytest.com.kw/kpg/paymentpage.htm');
+
+  // The customer may have submitted the page before the connection dropped.
+  failLoad(renderer);
+  await wait(9_000);
+  expect(results).toEqual([]);
+  expect(hesabe.count('transaction/enquire')).toBe(4);
+  // The last lookup, the outcome on screen for a moment, and the sheet closing.
+  await wait(5_000);
+
+  const result = results[0];
+  if (result?.kind !== 'unconfirmed') throw new Error(result?.kind);
+  expect(result.error.equals(HesabeError.noTransaction())).toBe(true);
+  expect(hesabe.count('transaction/enquire')).toBe(5);
+  // Kept for `recoverPayments()`.
+  expect(await pendingTokens()).toEqual([token]);
+});
+
+test('a payment made before the page failed is found and reported', async () => {
+  const hesabe = fakeHesabe();
+  hesabe.lookups = [notFound, notFound, paid];
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  await load(renderer, 'https://www.kpaytest.com.kw/kpg/paymentpage.htm');
+
+  failLoad(renderer);
+  await wait(6_000);
+  expect(kinds(results)).toEqual(['paid']);
+  expect(hesabe.count('transaction/enquire')).toBe(3);
+  expect(await pendingTokens()).toEqual([]);
+});
+
+test('Cancel with no transaction is canceled, asked about once', async () => {
+  const hesabe = fakeHesabe();
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  await load(renderer, 'https://www.kpaytest.com.kw/kpg/paymentpage.htm');
+
+  await cancel(renderer);
+  expect(kinds(results)).toEqual(['canceled']);
+  expect(hesabe.count('transaction/enquire')).toBe(1);
+  expect(await pendingTokens()).toEqual([]);
 });

@@ -246,11 +246,7 @@ export function HesabeCheckoutSheet(props: HesabeCheckoutSheetProps): ReactEleme
       setCancel(undefined);
       setIsBusy(false);
       setScreen({ ...page, ended: { kind: 'loading', message: words.confirming } });
-      let result = await client.settle(details.token, { afterReturn: outcome.kind === 'returned' });
-      // No transaction at Hesabe means the page failed before anything was paid.
-      if (outcome.kind === 'failed' && result.kind === 'canceled') {
-        result = PaymentResult.notStarted(outcome.error);
-      }
+      const result = await resultOfPage(client, details.token, outcome);
 
       // A pending or unconfirmed payment is left for recoverPayments() at the next launch.
       if (result.kind !== 'pending' && result.kind !== 'unconfirmed') {
@@ -391,6 +387,29 @@ function Sheet(props: {
       {props.children}
     </SafeAreaView>
   );
+}
+
+/**
+ * Asks Hesabe how the payment ended, by how its page ended.
+ *
+ * A return, and a page that failed after the customer had one in front of them, may
+ * both have sent a payment: Hesabe is asked five times over about ten seconds, and no
+ * transaction is then `unconfirmed`, with the token kept for `recoverPayments()`.
+ * Cancel, and a first page that never showed, are asked about once. No transaction is
+ * then `canceled` for the one, and `notStarted` with the page's error for the other.
+ */
+async function resultOfPage(
+  client: HesabeClient,
+  token: string,
+  outcome: PageOutcome,
+): Promise<PaymentResult> {
+  const mayHavePaid =
+    outcome.kind === 'returned' || (outcome.kind === 'failed' && outcome.afterFirstPage);
+  const result = await client.settle(token, { afterReturn: mayHavePaid });
+  if (outcome.kind === 'failed' && result.kind === 'canceled') {
+    return PaymentResult.notStarted(outcome.error);
+  }
+  return result;
 }
 
 function hesabeError(error: unknown): HesabeError {

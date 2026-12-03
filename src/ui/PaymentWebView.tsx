@@ -14,8 +14,12 @@ export type PageOutcome =
   | { readonly kind: 'returned' }
   /** The customer tapped Cancel. */
   | { readonly kind: 'canceled' }
-  /** The page could not be loaded, or the connection dropped. */
-  | { readonly kind: 'failed'; readonly error: HesabeError };
+  /**
+   * The page could not be loaded, or the connection dropped. `afterFirstPage` says
+   * whether the customer had a page in front of them by then: before that nothing can
+   * have been paid, after it a payment may have been sent.
+   */
+  | { readonly kind: 'failed'; readonly error: HesabeError; readonly afterFirstPage: boolean };
 
 /**
  * Shows Hesabe's payment page and reports when the payment flow has ended. It never
@@ -57,6 +61,13 @@ export function PaymentWebView(props: {
       onOutcome(outcome);
     },
     [onBusyChange, onOutcome],
+  );
+
+  const fail = useCallback(
+    (error: HesabeError) => {
+      finish({ kind: 'failed', error, afterFirstPage: shown.current });
+    },
+    [finish],
   );
 
   /** Every event funnels through here, so they cannot disagree. */
@@ -141,10 +152,7 @@ export function PaymentWebView(props: {
           const { url, statusCode } = event.nativeEvent;
           if (endIfReturn(url)) return;
           if (!shown.current && statusCode >= 400) {
-            finish({
-              kind: 'failed',
-              error: HesabeError.rejected(`the payment page answered HTTP ${statusCode}`),
-            });
+            fail(HesabeError.rejected(`the payment page answered HTTP ${statusCode}`));
             webView.current?.stopLoading();
           }
         }}
@@ -173,16 +181,13 @@ export function PaymentWebView(props: {
           // about each navigation for 250 ms and then loads it, which fails for an
           // address only an app can open.
           if (isExternal(url)) return;
-          finish({
-            kind: 'failed',
-            error: HesabeError.connection(event.nativeEvent.description),
-          });
+          fail(HesabeError.connection(event.nativeEvent.description));
         }}
         onContentProcessDidTerminate={() => {
-          finish({ kind: 'failed', error: HesabeError.connection('the payment page stopped') });
+          fail(HesabeError.connection('the payment page stopped'));
         }}
         onRenderProcessGone={() => {
-          finish({ kind: 'failed', error: HesabeError.connection('the payment page stopped') });
+          fail(HesabeError.connection('the payment page stopped'));
         }}
       />
       {status ? <StatusView status={status} /> : null}

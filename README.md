@@ -284,8 +284,8 @@ Check: on the sandbox, pay with KNET test card `8888880000000001`, expiry `09/30
 | `failed` | Hesabe recorded the attempt and it did not go through. | Offer to pay again with a new session. |
 | `pending` | Hesabe has the payment and has not settled it. | Do not charge again. Check later. |
 | `canceled` | The customer closed the payment and Hesabe has no transaction. | Nothing was charged. |
-| `unconfirmed` | The flow ended and Hesabe could not be asked. | The customer may have been charged. Check from your server. |
-| `notStarted` | The session was refused or the page never loaded. | Nothing was charged. Create a new session. |
+| `unconfirmed` | The flow ended and Hesabe could not be asked, or has no transaction yet. | The customer may have been charged. Check from your server. |
+| `notStarted` | The session was refused, or the first page never showed. | Nothing was charged. Create a new session. |
 
 `paid`, `cardSaved`, `failed` and `pending` carry Hesabe's record of the payment as
 `result.transaction`, a `HesabeTransaction`: the status, amount, order reference, payment
