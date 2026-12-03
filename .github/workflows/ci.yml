@@ -144,6 +144,7 @@ jobs:
         working-directory: ${{ runner.temp }}/Consumer
         run: |
           cp "$GITHUB_WORKSPACE/.github/consumer/App.tsx" App.tsx
+          cp "$GITHUB_WORKSPACE/.github/consumer/App.test.tsx" __tests__/App.test.tsx
           mv jest.config.js jest.template.js
           cp "$GITHUB_WORKSPACE/.github/consumer/jest.config.js" "$GITHUB_WORKSPACE/.github/consumer/jest.setup.js" .
       # The package is TypeScript source, so this compiles the SDK's own files under the
@@ -151,7 +152,7 @@ jobs:
       - name: Type-check as an app does
         working-directory: ${{ runner.temp }}/Consumer
         run: npx tsc --noEmit
-      # The template's test renders `App`, which now imports the SDK and mounts the sheet.
+      # The test renders `App` and finds the SDK's sheet in it.
       - name: Run the app's Jest test with the SDK in it
         working-directory: ${{ runner.temp }}/Consumer
         run: npm test

@@ -120,8 +120,8 @@ the app builds for Android and for iOS.
 A test that imports a screen with the SDK in it needs two additions. Jest compiles
 nothing in `node_modules` until it is told to, and the package is TypeScript source:
 without the first addition the test stops with `SyntaxError: Unexpected token 'export'`
-in `node_modules/@hesabe-pay/react-native`. Jest also runs in Node, where the native
-modules the SDK stands on have no native side.
+in `node_modules/@hesabe-pay/react-native`. Jest also runs in Node, where the three
+packages the SDK stands on have no native side.
 
 In `jest.config.js`, add `@hesabe-pay` to the packages Jest compiles and name a setup
 file. Keep the `preset` line your app has:
@@ -136,18 +136,24 @@ module.exports = {
 };
 ```
 
-In `jest.setup.js`, give the two native modules a stand-in:
+In `jest.setup.js`, give each of the three a stand-in. Two of them ship their own:
 
 ```js
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('react-native-webview', () => ({ WebView: 'WebView' }));
+// Without its own stand-in, `SafeAreaProvider` draws nothing under Jest.
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
+);
 ```
 
 The pattern is React Native's own with `@hesabe-pay` added. Both files are the ones in
 [`.github/consumer/`](../.github/consumer), which CI copies into a new React Native
-Community CLI app before it runs that app's test, on React Native 0.88.1 and 0.81.6.
+Community CLI app before it runs a test that renders the app and finds the sheet in it,
+on React Native 0.88.1 and 0.81.6.
 With the `jest-expo` preset, add `@hesabe-pay` to that preset's own pattern. That has
 not been run.
 
