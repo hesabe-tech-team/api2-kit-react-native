@@ -57,7 +57,7 @@ and a lost connection while the session is read.
 4. For the Apple Pay button, on iOS: Apple Pay enabled on your account (email
    support@hesabe.com), and a domain of yours that Hesabe has registered with Apple (email
    itsupport@hesabe.com), where you host [`hosting/apple-pay.html`](hosting/apple-pay.html).
-5. React Native 0.79 or later with React 19, bare or with Expo. The SDK is developed and
+5. React Native 0.81 or later with React 19, bare or with Expo. The SDK is developed and
    tested on React Native 0.88.1 with the New Architecture and on Expo SDK 58. Only
    0.88.1 has been run.
 

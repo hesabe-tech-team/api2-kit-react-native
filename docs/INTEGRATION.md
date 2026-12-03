@@ -19,7 +19,7 @@ The code comes from the complete app in [`example/`](../example).
 
 ## Requirements
 
-- React Native 0.79 or later with React 19, bare or with Expo. The SDK is developed and
+- React Native 0.81 or later with React 19, bare or with Expo. The SDK is developed and
   tested on React Native 0.88.1 with the New Architecture and on Expo SDK 58. Only
   0.88.1 has been run.
 - Android and iOS, in the versions your React Native version supports.
