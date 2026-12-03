@@ -744,7 +744,15 @@ again. Offer "Check status again", which asks Hesabe by the session token:
 const result = await new HesabeClient(Config.environment).settle(token, {
   afterReturn: false,
 });
+// Still open: `recoverPayments()` asks again at the next launch.
+if (result.kind !== 'pending' && result.kind !== 'unconfirmed') {
+  await HesabePendingPayments.resolve(token);
+}
 ```
+
+The SDK kept the token of a `pending` or `unconfirmed` payment for `recoverPayments()`.
+`HesabePendingPayments.resolve` drops it once your own lookup has settled the payment.
+Without that line, `recoverPayments()` reports the same payment again at the next launch.
 
 Then have your server confirm it, as in Step 6. Your server is also where a payment that
 stays unconfirmed is settled, from the webhook or a later lookup.
