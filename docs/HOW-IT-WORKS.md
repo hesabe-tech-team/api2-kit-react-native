@@ -589,7 +589,10 @@ changed since `0dbd58c`: the commits after it hold tests, CI and these guides.
   payment in the card form through 3-D Secure, which ended with the server's
   confirmation beside the SDK's.
 - **A KNET payment has not been completed on iOS.** On 3 December the test driver did
-  not get the three fields of KNET's page filled in one attempt. It is left for a real
+  not get the three fields of KNET's page filled in one attempt. Two more rounds on
+  4 December 2026, on `0dbd58c` with an XCUITest driver, ended without a result: in the
+  first the simulator had not finished starting, and in the second GitHub's runner lost
+  its connection while the test was running and returned no log. It is left for a real
   iPhone.
 - Not run: an iPhone or an iPad. On iOS, saved cards, the Indirect Method page, the
   payment settled at the next launch, dark mode and Arabic have not been run either.

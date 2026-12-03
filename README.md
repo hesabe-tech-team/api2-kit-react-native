@@ -48,8 +48,8 @@ On an iOS simulator in GitHub Actions (iPhone 17, iOS 26.2) the example was driv
 against the sandbox on 3 December 2026, on commit `3226451`: the method list, KNET's
 page opened and cancelled, and a card payment in the card form through 3-D Secure, which
 the server confirmed. Each ended on the result screen. A KNET payment has not been
-completed on iOS: the test driver did not get KNET's page filled. It is left for a real
-iPhone.
+completed on iOS: the test driver did not get KNET's page filled that day, and two more
+rounds on 4 December 2026 ended without a result. It is left for a real iPhone.
 
 Not run: an iPhone or an iPad. On iOS, saved cards, the Indirect Method page, the
 payment settled at the next launch, dark mode and Arabic have not been run either: what
