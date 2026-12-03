@@ -196,6 +196,43 @@ test('a payment made before the page failed is found and reported', async () => 
   expect(await pendingTokens()).toEqual([]);
 });
 
+test('a first page Hesabe answers with HTTP 403 is notStarted, with the status', async () => {
+  const hesabe = fakeHesabe();
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  const props = openPage(renderer);
+
+  act(() => {
+    props.onHttpError({ nativeEvent: { url: props.source.uri, statusCode: 403 } });
+  });
+  await wait(1500);
+  const result = results[0];
+  if (result?.kind !== 'notStarted') throw new Error(result?.kind);
+  expect(result.error.kind).toBe('rejected');
+  expect(result.error.message).toContain('HTTP 403');
+  expect(webViewCalls).toContain('stopLoading');
+  expect(hesabe.count('transaction/enquire')).toBe(1);
+});
+
+test('an HTTP error after the first page was shown ends nothing', async () => {
+  fakeHesabe();
+  const results: PaymentResult[] = [];
+  const renderer = await mount(sheet(new HesabeSession(hex), results));
+  await load(renderer, openPage(renderer).source.uri);
+
+  // A bank's page may answer with an error status and still be the page to pay on.
+  act(() => {
+    openPage(renderer).onHttpError({
+      nativeEvent: { url: 'https://bank.example.com/pay', statusCode: 500 },
+    });
+  });
+  await wait(1500);
+  expect(results).toEqual([]);
+  expect(page(renderer)).toBeDefined();
+
+  await cancel(renderer);
+});
+
 test('Cancel with no transaction is canceled, asked about once', async () => {
   const hesabe = fakeHesabe();
   const results: PaymentResult[] = [];
