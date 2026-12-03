@@ -66,6 +66,12 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: example/package-lock.json
+      # Expo SDK 58 needs the Swift 6.2 tools, which come with Xcode 26.
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
       - name: Install
         working-directory: example
         run: npm ci
@@ -85,6 +91,7 @@ jobs:
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
+            ARCHS="$(uname -m)" \
             CODE_SIGNING_ALLOWED=NO \
             | tail -n 200
 
