@@ -84,7 +84,6 @@ jobs:
       - name: Build for the simulator
         working-directory: example/ios
         run: |
-          set -o pipefail
           xcodebuild build \
             -workspace HesabeDemo.xcworkspace \
             -scheme HesabeDemo \
@@ -93,7 +92,18 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             ARCHS="$(uname -m)" \
             CODE_SIGNING_ALLOWED=NO \
-            | tail -n 200
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
+              # The build prints thousands of lines. Only these say why it stopped.
+              grep -E -A 12 'error:|BUILD FAILED' "$RUNNER_TEMP/xcodebuild.log" | cut -c 1-600 | tail -n 300
+              exit 1
+            }
+          tail -n 5 "$RUNNER_TEMP/xcodebuild.log"
+      - name: Keep the build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
 
   install-from-git:
     name: Install from Git into a new app, React Native ${{ matrix.react-native }}
