@@ -297,10 +297,11 @@ while Hesabe charges, and "Try again" with the reason when the page cannot start
   turns Apple Pay off in a web view the app has injected script into.
 
 This SDK's button has not been run on a device. It is type-checked with the rest of the
-SDK, and the address it loads and the way it reports a payment are unit tested. The
-hosted page is the iOS SDK's page, unchanged. The iOS SDK's button took a production payment through an earlier version of
-that page on 1 December 2026, from before the three lines that take the button's wording,
-colours and language from the app.
+SDK, and the address it loads and the way it reports a payment are tested under Jest
+with a stand-in for the web view. The hosted page is the iOS SDK's page, unchanged. The
+iOS SDK's button took a production payment through an earlier version of that page on
+1 December 2026, from before the three lines that take the button's wording, colours and
+language from the app.
 
 ## What the web view has to do
 
@@ -531,42 +532,73 @@ been set up.
 
 ## What has been run
 
-- The unit tests are the iOS SDK's tests, written again for Jest against the same
-  recorded answers from Hesabe. Tests for amounts, the navigation rules, the Apple Pay
-  page address and the texts stand beside them.
-- GitHub Actions type-checks, lints and tests the package on every push. It builds the
-  example for Android and for the iOS simulator. It installs the package from Git into a
-  new React Native Community CLI app, type-checks that app, bundles it for iOS and
-  builds it for Android.
-- The example was driven on an Android 16 emulator (API 36, React Native 0.88.1 with the
-  New Architecture, Expo SDK 58, `react-native-webview` 14.0.1) against the sandbox on
-  3 December 2026: a KNET payment, a payment cancelled with Cancel and one cancelled with
-  Android's Back button, a card payment in the card form through 3-D Secure, a payment
-  that saves the card, a card saved without a charge, a charge on that saved card,
-  removing a card, the method list and the Indirect Method page. The screenshots in
-  these guides are from that run.
-- In the same run a card payment was left at 3-D Secure and the app was closed. At its
-  next launch `recoverPayments()` returned the payment as failed, and the example opened
-  it as a result.
-- In the same run the connection was cut while the sheet read a session. The sheet
-  showed "Could not reach Hesabe" with a "Try again" button. With the connection back,
-  "Try again" opened the KNET page.
-- The sheet was run in dark mode and in Arabic on the same emulator: the method list,
-  the loaders and a KNET payment.
-- The example was driven on an iOS simulator in GitHub Actions (iPhone 17, iOS 26.2,
-  a release build made with Xcode 26.6) against the sandbox on 3 December 2026: the
-  method list, KNET's page opened and cancelled, and a card payment in the card form
-  through 3-D Secure, which ended with the server's confirmation beside the SDK's. A
-  KNET payment was not completed there: the test driver did not get the three fields of
-  KNET's page filled in one attempt.
-- The Hesabe calls above and their answers were first read on the sandbox with the iOS
-  SDK in November 2026.
+Each run names the commit it was made on. Nothing in `src`, `hosting` or `example` has
+changed since `0dbd58c`: the commits after it hold tests, CI and these guides.
+
+- **On every push**, GitHub Actions type-checks, lints and tests the package, and
+  bundles the example for Android and iOS. It builds the example for Android and for the
+  iOS simulator. It installs the package from Git into a new React Native Community CLI
+  app, on React Native 0.88.1 and on 0.81.6, with the README's two commands. It
+  type-checks that app, runs its Jest test, bundles it for iOS and builds it for Android.
+- **The tests** are the iOS SDK's tests, written again for Jest against the same recorded
+  answers from Hesabe. Beside them stand tests for amounts, return URLs, the navigation
+  rules, ids too large for a JavaScript number, the pending-payments store, the Apple Pay
+  page address and the texts. The sheet and the Apple Pay button are also rendered under
+  Jest with a stand-in for the web view: the `session` prop, a page that fails before
+  and after it was shown, the limit on the first page on iOS, the hand-off to a banking
+  app, an Apple Pay result reported after the button has left the screen, and the
+  settings each web view is given.
+- **Android, commit `0dbd58c`, 4 December 2026.** The example was driven on an Android 16
+  emulator (API 36, WebView 133, React Native 0.88.1 with the New Architecture, Expo
+  SDK 58, `react-native-webview` 14.0.1) against the sandbox. Each payment ended on the
+  example's result screen, which shows the SDK's result beside what the example's
+  stand-in server read from Hesabe:
+
+| Flow | The SDK reported | The server confirmed |
+|---|---|---|
+| KNET, paid | `paid`, SUCCESSFUL | SUCCESSFUL |
+| KNET, closed with Cancel | `canceled` | NOT_FOUND |
+| KNET, closed with Android's Back button | `canceled` | NOT_FOUND |
+| A card in the card form, through 3-D Secure | `paid`, SUCCESSFUL | SUCCESSFUL |
+| A card saved with amount 0.000 | `cardSaved`, AUTHORIZED | AUTHORIZED |
+| A charge on that saved card | Not involved: the server charges | CAPTURED |
+| That card removed | Not involved | The list of cards was empty afterwards. |
+| A payment that saves the card | `paid`, SUCCESSFUL | SUCCESSFUL, and the card was listed afterwards. |
+| The Indirect Method page, opened, then closed with Cancel | `canceled` | NOT_FOUND |
+| The method list | KNET, Visa / Mastercard and American Express under the amount. | |
+| Dark mode and Arabic: the method list, the loaders, KNET paid | `paid`, SUCCESSFUL | SUCCESSFUL |
+| The connection cut while the sheet read the session | "Could not reach Hesabe" with "Try again". With the connection back, "Try again" opened KNET's page. Closed with Cancel: `canceled` | NOT_FOUND |
+
+- **Android, the hand-off to a banking app, 4 December 2026.** The code of `060cc4d` in
+  a probe build, never committed, that opened a stand-in bank page in the sheet on the
+  same emulator. An `intent:` link whose app was missing loaded its `https` fallback
+  page inside the sheet. A link the web view tried to load itself, because the answer
+  took longer than 250 ms, gave `net::ERR_UNKNOWN_URL_SCHEME`, and the bank's page was on
+  screen again after the SDK went back, with no second request to the bank. No real
+  banking app was installed.
+- **Android, what the web view keeps, commit `060cc4d`, 4 December 2026.** The run under
+  [What the web view keeps](#what-the-web-view-keeps).
+- **Android, a payment settled at the next launch, 3 December 2026.** A card payment was
+  left at 3-D Secure and the app was closed. At its next launch `recoverPayments()`
+  returned the payment as failed, and the example opened it as a result. That was the
+  code committed as `f1bce7b` and has not been repeated since. The screenshots in these
+  guides are from the same day.
+- **iOS simulator, commit `3226451`, 3 December 2026.** The example was driven on an
+  iPhone 17 simulator in GitHub Actions (iOS 26.2, a release build made with Xcode 26.6)
+  against the sandbox: the method list, KNET's page opened and cancelled, and a card
+  payment in the card form through 3-D Secure, which ended with the server's
+  confirmation beside the SDK's.
+- **A KNET payment has not been completed on iOS.** On 3 December the test driver did
+  not get the three fields of KNET's page filled in one attempt. It is left for a real
+  iPhone.
 - Not run: an iPhone or an iPad. On iOS, saved cards, the Indirect Method page, the
   payment settled at the next launch, dark mode and Arabic have not been run either.
   What these guides say about them on iOS comes from the code and from the iOS SDK.
 - Not run: the Apple Pay button on a device, as [Apple Pay](#apple-pay) says.
 - Not run: American Express, which the sandbox lists and which was not paid with, and a
   declined card.
-- Not run: a hand-off to a banking app, a page that opens a new window, and an HTTP
-  error on the first page. The rules for the first two are unit tested.
-- Not run: Expo Go, and any React Native version other than 0.88.1.
+- Not run: a real banking app, a page that opens a new window, an HTTP error on the
+  first page, and the limit on the first page on iOS. The rules for all four are tested
+  under Jest.
+- Not run: Expo Go, any React Native version other than 0.88.1, and any version of the
+  three packages other than those in the [integration guide](INTEGRATION.md#requirements).

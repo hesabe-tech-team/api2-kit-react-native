@@ -578,8 +578,11 @@ Apple Pay test cards do not work on Hesabe's sandbox at the time of writing (Hes
 November 2026), so test the button on production with a small amount.
 
 This SDK's button has not been run on a device. It is type-checked with the rest of the
-SDK, and the address it loads and the way it reports a payment are unit tested. The
-hosted page is the iOS SDK's page, unchanged.
+SDK, and the address it loads and the way it reports a payment are tested under Jest
+with a stand-in for the web view. The hosted page is the iOS SDK's page, unchanged. The
+iOS SDK's button took a production payment through an earlier version of that page on
+1 December 2026, from before the three lines that take the button's wording, colours and
+language from the app.
 
 ### Offer to save the card during a payment
 
@@ -938,8 +941,9 @@ from a value the app sends.
   is not `true`.
 - The card form says "This card is already saved": charge the saved card from your server.
 - Your server gets "Too Many Attempts": the saved-card calls allow 30 a minute.
-- `unconfirmed` with a `noTransaction` error after the customer returned: Hesabe had not
-  recorded the payment within ten seconds. Look it up from your server.
+- `unconfirmed` with a `noTransaction` error: the customer returned, or the page failed
+  after it was shown, and Hesabe had recorded no payment within ten seconds. Look it up
+  from your server.
 - The Apple Pay button shows "Try again": the message beside it says why. The usual
   causes are a missing `applePayPageURL` and an Apple Pay type that is not enabled.
 - The Apple Pay button does not appear on Android: it is for iOS only.

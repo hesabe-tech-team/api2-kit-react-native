@@ -23,36 +23,42 @@ button, the one file that is hosted.
 case and its code. [`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md) explains what happens
 at each step of a payment.
 
-Status, 3 December 2026: the SDK is a port of the Hesabe iOS SDK, with the same Hesabe
+Status, 4 December 2026: the SDK is a port of the Hesabe iOS SDK, with the same Hesabe
 calls, the same seven results and the same texts in English and Arabic. Its unit tests
 are the iOS SDK's tests, written again for Jest against the same recorded answers from
-Hesabe. GitHub Actions type-checks, lints and tests the package on every push, builds
-the example for Android and for the iOS simulator, and installs the package from Git
-into a new React Native app that it then builds.
+Hesabe, and the sheet and the Apple Pay button are tested as components with a stand-in
+for the web view. GitHub Actions type-checks, lints and tests the package on every push,
+bundles and builds the example for Android and for the iOS simulator, and installs the
+package from Git into a new React Native app that it then type-checks, tests and builds.
 
-The example as it is here was driven on an Android 16 emulator against the sandbox on
-3 December 2026: a KNET payment, a payment cancelled with Cancel and one cancelled with
-Android's Back button, a card payment in the card form through 3-D Secure, a payment
-that saves the card, a card saved without a charge, a charge on that saved card,
-removing a card, the method list, the Indirect Method page, and a card payment left at
-3-D Secure that the app settled as failed at its next launch. Each payment ended on the
-result screen with the server's own confirmation beside the SDK's. The connection was
-also cut while the sheet read a session: the sheet offered "Try again", and with the
-connection back the payment page opened. The sheet was also run in dark mode and in
-Arabic. The screenshots in the guides are from that run.
+The example was driven on an Android 16 emulator against the sandbox on 4 December 2026,
+on commit `0dbd58c`, the last one that changes the SDK or the example: a KNET payment, a
+payment cancelled with Cancel and one cancelled with Android's Back button, a card
+payment in the card form through 3-D Secure, a payment that saves the card, a card saved
+without a charge, a charge on that saved card, removing a card, the method list and the
+Indirect Method page. Each payment ended on the result screen with the server's own
+confirmation beside the SDK's. The connection was also cut while the sheet read a
+session: the sheet offered "Try again", and with the connection back the payment page
+opened. The sheet was also run in dark mode and in Arabic. A card payment left at
+3-D Secure, which the app settled as failed at its next launch, was seen on 3 December
+2026 on the code committed as `f1bce7b` and has not been repeated. The screenshots in
+the guides are from that day.
 
 On an iOS simulator in GitHub Actions (iPhone 17, iOS 26.2) the example was driven
-against the sandbox on 3 December 2026: the method list, KNET's page opened and
-cancelled, and a card payment in the card form through 3-D Secure, which the server
-confirmed. Each ended on the result screen. A KNET payment was not completed there: the
-test driver did not get KNET's page filled.
+against the sandbox on 3 December 2026, on commit `3226451`: the method list, KNET's
+page opened and cancelled, and a card payment in the card form through 3-D Secure, which
+the server confirmed. Each ended on the result screen. A KNET payment has not been
+completed on iOS: the test driver did not get KNET's page filled. It is left for a real
+iPhone.
 
 Not run: an iPhone or an iPad. On iOS, saved cards, the Indirect Method page, the
 payment settled at the next launch, dark mode and Arabic have not been run either: what
 these guides say about them on iOS comes from the code and from the iOS SDK. The Apple
 Pay button has not been run on a device, as [Step 5](#why-the-button-is-a-web-view)
 says. Also not run: American Express, which the sandbox lists and which was not paid
-with, a declined card, and a hand-off to a banking app.
+with, a declined card, and a real banking app.
+[What has been run](docs/HOW-IT-WORKS.md#what-has-been-run) has every run with its
+commit.
 
 ## What you need before starting
 
@@ -350,10 +356,11 @@ Apple Pay payment type has its own registration: on a production account in Nove
 2026 the same domain was accepted for type `11` and refused for type `13`.
 
 This SDK's button has not been run on a device. It is type-checked with the rest of the
-SDK, and the address it loads is unit tested. The hosted page is the iOS SDK's page,
-unchanged. The iOS SDK's button took a production payment through an earlier version of
-that page on 1 December 2026, from before the three lines that take the button's wording,
-colours and language from the app.
+SDK, and the address it loads and the way it reports a payment are tested under Jest
+with a stand-in for the web view. The hosted page is the iOS SDK's page, unchanged. The
+iOS SDK's button took a production payment through an earlier version of that page on
+1 December 2026, from before the three lines that take the button's wording, colours and
+language from the app.
 
 ## Step 6. Save cards and charge them later
 
@@ -609,8 +616,9 @@ left at 3-D Secure, not from a declined card.
   is not `true`.
 - The card form says "This card is already saved": charge the saved card from your server.
 - Your server gets "Too Many Attempts": the saved-card calls allow 30 a minute.
-- `unconfirmed` with a `noTransaction` error after the customer returned: Hesabe had not
-  recorded the payment within ten seconds. Look it up from your server.
+- `unconfirmed` with a `noTransaction` error: the customer returned, or the page failed
+  after it was shown, and Hesabe had recorded no payment within ten seconds. Look it up
+  from your server.
 - The Apple Pay button shows "Try again": the message beside it says why. The usual
   causes are a missing `applePayPageURL` and an Apple Pay type that is not enabled.
 - The Apple Pay button does not appear on Android: it is for iOS only.
