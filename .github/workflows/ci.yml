@@ -19,14 +19,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # The lint reads types, and the example's files take theirs from its own packages.
+      - name: Install the example
+        working-directory: example
+        run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
       - name: Type-check the example
         working-directory: example
-        run: |
-          npm ci
-          npm run typecheck
+        run: npm run typecheck
 
   android:
     name: Example, Android
@@ -55,7 +57,8 @@ jobs:
 
   ios:
     name: Example, iOS
-    runs-on: macos-15
+    # The arm64 macOS runners did not pick this job up on the fork it was developed on.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
