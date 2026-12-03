@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+example/android/
+example/ios/
+example/.expo/
+# Copied unchanged from the iOS SDK: Hesabe's answers and the hosted page.
+tests/Fixtures/
+hosting/apple-pay.html
+package-lock.json
