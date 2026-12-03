@@ -91,7 +91,8 @@ export function ApplePayWebButton(props: {
       style={[styles.button, props.style]}
       // Every address reaches the policy question below, which loads https only.
       originWhitelist={['*']}
-      // No cookies or cache carried between payments.
+      // A store of its own, in memory, gone with the web view: no cookies or cache are
+      // carried between payments. The button is drawn on iOS only.
       incognito
       cacheEnabled={false}
       // react-native-webview adds a script of its own to every page unless this is set,

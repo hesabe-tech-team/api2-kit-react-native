@@ -140,7 +140,12 @@ export function PaymentWebView(props: {
         // a banking app's link through `Linking.canOpenURL`, which answers `false` for
         // schemes the app has not declared.
         originWhitelist={['*']}
-        // Card entry and gateway cookies must not outlive the payment inside the app.
+        // Each payment starts without the cookies of the one before it. On iOS the web
+        // view gets a store of its own, in memory, that is gone with it. On Android the
+        // library has no such store: when this view is created it removes every cookie
+        // and clears the cache, both shared by all the app's web views. Nothing is
+        // cleared when the payment ends, so the gateway's cookies stay on disk until the
+        // next payment opens, and what a page wrote to DOM storage is never cleared.
         incognito
         // On iOS react-native-webview adds a script of its own to every page, and WebKit
         // switches Apple Pay off in a web view the app has injected script into. This

@@ -572,9 +572,12 @@ a card payment left at 3-D Secure, not a declined card.
   retries it: Hesabe has no idempotency keys.
 - The SDK injects no script into its web views. WebKit turns Apple Pay off in a web view
   the app has injected script into.
-- On Android, opening a payment clears the cookies of every web view in the app:
-  `react-native-webview` has no separate store for one web view there. A web view of
-  yours that keeps a login in cookies signs in again afterwards.
+- On Android, opening a payment removes the cookies and clears the cache of every web
+  view in the app: `react-native-webview` has no separate store for one web view there.
+  A web view of yours that keeps a login in cookies signs in again afterwards. The
+  gateway's cookies then stay until the next payment opens, and `localStorage` is not
+  cleared. On iOS the payment has a store of its own, in memory, that goes with it.
+  [How it works](docs/HOW-IT-WORKS.md#what-the-web-view-keeps) has the table.
 - Amounts are shown as Hesabe reports them, never computed on the device.
 - The logos come from `hesabe-assets-ir.s3.eu-west-1.amazonaws.com`, a host other than
   the gateway. Where an app or a network allows only named hosts, the list shows the

@@ -256,6 +256,7 @@ when the payment has a result.
 | Swiping it away | Not possible. | Not applicable. |
 | The Back button | | Acts as Cancel: Hesabe is asked once, as after Cancel. |
 | The Apple Pay types in the method list | Offered when the account has them. | Never offered. |
+| The web data of a payment | A store of its own, in memory, gone with the sheet. | The app's shared web view profile: cookies and cache are cleared when a payment opens, not when it ends. |
 | A first page that does not load | Reported at once when no connection can be made. A load that stalls later ends after 60 seconds. | Reported at once. |
 
 The sheet brings its own `SafeAreaProvider` inside its modal, so it works whether or not
@@ -803,8 +804,11 @@ payments in flight. It imports no web view and nothing from `react`.
 7. The SDK keeps the tokens of payments in flight in AsyncStorage, under the key
    `com.hesabe.sdk.pendingPayments`. If your app clears AsyncStorage, at sign-out for
    example, call `recoverPayments()` first or leave that key in place.
-8. On Android, opening a payment clears the cookies of every web view in the app. If a
-   web view of yours keeps a login in cookies, it signs in again afterwards.
+8. On Android, opening a payment removes the cookies and clears the cache of every web
+   view in the app. If a web view of yours keeps a login in cookies, it signs in again
+   afterwards. The gateway's cookies stay until the next payment opens, and
+   `localStorage` is not cleared. On iOS the payment has a store of its own that goes
+   with it. [How it works](HOW-IT-WORKS.md#what-the-web-view-keeps) has the table.
 
 ## Run the demo
 

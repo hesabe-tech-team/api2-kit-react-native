@@ -222,8 +222,8 @@ AsyncStorage answers later than a function call does, so the SDK makes its chang
 list one after another. A payment that starts while the launch-time recovery is still
 writing is not lost. A store that cannot be written does not stop a payment.
 
-The token is the only thing the SDK itself writes to the device. The web views are asked
-to keep nothing, as [What the web view has to do](#what-the-web-view-has-to-do) says. The
+The token is the only thing the SDK itself writes to the device. What the web views keep
+differs by platform, as [What the web view keeps](#what-the-web-view-keeps) says. The
 logos are public images, fetched with React Native's image loader and kept in its cache.
 
 ## Saved cards
@@ -331,9 +331,9 @@ do the same things:
 - **Ask for the mobile page.** An iPad web view asks for desktop pages by default, and
   Hesabe's card form answers those with HTTP 403. The SDK sets the content mode to
   mobile.
-- **Keep nothing.** The web view is created with `incognito`. On iOS that is a
-  non-persistent data store. On Android the library clears the cookies of the app's web
-  views when the view is created and turns the cache off.
+- **Start each payment without the last one's cookies.** The web view is created with
+  `incognito`. What that clears, and what it leaves, differs by platform:
+  [What the web view keeps](#what-the-web-view-keeps).
 - **Inject no script.** No `onMessage`, no `injectedJavaScript` and no
   `injectJavaScript()`. On iOS `react-native-webview` adds a script of its own to every
   page unless `enableApplePay` is set, so the SDK sets it on the payment web view and on
@@ -364,9 +364,8 @@ through `react-native-webview` 14. These are the places where that changes what 
 - **Android does not say which frame navigates.** Every navigation is treated as the
   page's own. A frame that goes to a banking app's address is handed to the system, and
   a frame that goes to the return address ends the flow.
-- **Android has no separate store for one web view.** The cookies of the app's other web
-  views are cleared when a payment opens, and cookies set during the payment stay until
-  the next payment opens.
+- **Android has no separate store for one web view.** The payment shares the app's web
+  view profile, as [What the web view keeps](#what-the-web-view-keeps) sets out.
 - **Android reports a failed load as finished, then as failed.** The SDK lifts the
   loader one frame after "finished", so the failure is seen first.
 - **A lost connection is worded by React Native.** The sheet shows "Could not reach
@@ -396,6 +395,26 @@ through `react-native-webview` 14. These are the places where that changes what 
   the first language in the customer's list, as in the iOS SDK.
 - **Logos are components.** `HesabeMethodLogo` is the badge, and `HesabeLogos.fetch`
   says whether Hesabe has a logo. There is no image object to hand to another view.
+
+### What the web view keeps
+
+The payment web view and the Apple Pay button are created with the library's
+`incognito` setting. It does not mean the same thing on the two platforms:
+
+| | iOS | Android |
+|---|---|---|
+| Where a payment's cookies, cache and storage live | In a store of the web view's own, in memory. | In the app's one web view profile, on disk, shared by every web view in the app. |
+| When a payment opens | Nothing is cleared: the store is new. | Every cookie in the profile is removed and the cache is cleared, those of your own web views included. Saving of passwords and form data is turned off. |
+| During a payment | Nothing reaches the disk. | The cache is not used. The gateway's cookies are written to disk as each page finishes loading. |
+| When a payment ends | The store goes with the web view. | Nothing is cleared. The gateway's cookies stay on disk until the next payment opens, also when the app is closed during a payment. |
+| `localStorage` and other DOM storage | Gone with the store. | Never cleared. |
+
+The iOS column is read from the library's source. The Android column is read from the
+source and was run on an emulator on 4 December 2026, with WebView 133: a cookie and a
+`localStorage` value were written on KNET's test page in one payment. In the next payment
+the cookie was gone and the value was still there. After the first payment had ended, and
+after the app was stopped during the second, the session cookies of KNET's test page and
+of `sandbox.hesabe.com` were in the web view's cookie file.
 
 ## The Hesabe calls
 
@@ -474,7 +493,9 @@ web view.
 - Amounts are shown as Hesabe reports them, never computed on the device.
 - `HesabeTransaction.rawJSON` holds the customer's name, email and mobile number. Keep it
   out of logs.
-- On Android, opening a payment clears the cookies of every web view in the app.
+- On Android, opening a payment removes the cookies and clears the cache of every web
+  view in the app, and the gateway's cookies stay until the next payment opens:
+  [What the web view keeps](#what-the-web-view-keeps).
 
 ## What has been run
 
