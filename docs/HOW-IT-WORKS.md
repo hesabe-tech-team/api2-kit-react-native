@@ -379,10 +379,6 @@ through `react-native-webview` 14. These are the places where that changes what 
   has not finished loading after 60 seconds therefore ends as a page that never showed.
   The loader is lifted only by a page that finished loading, never by the timer. On
   Android the web view reports every failed load, and no timer runs.
-- **A page that fails after it was shown is settled as a return.** Five lookups, and no
-  transaction is `unconfirmed` with the token kept, as the table above has it. The iOS
-  SDK asked once there and reported `notStarted` when this was written, in December
-  2026.
 - **The Apple Pay button refuses new windows with a handler.** The library does not say
   whether a navigation has a target frame under the New Architecture, which is how the
   iOS SDK tells a new window apart.

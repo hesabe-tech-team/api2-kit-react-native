@@ -852,6 +852,9 @@ payments in flight. It imports no web view and nothing from `react`.
 | Visa or Mastercard | `5123450000000008` | `01/39` | `100` | Paid |
 
 - KNET's sandbox page asks for the card, then shows a Confirm step.
+- After the card form's pay button the sandbox shows a 3-D Secure emulator page, "ACS
+  Emulator for 3DS V2". Its default result, "(Y) Authentication/Account Verification
+  Successful", goes on to the payment when you tap Submit (December 2026).
 - A sandbox session is paid on `sandbox.hesabe.com` only, and a production session on
   `api.hesabe.com` only.
 - Apple Pay is tested on production. See
@@ -921,7 +924,7 @@ from a value the app sends.
 ## If something goes wrong
 
 - `notStarted` with a `rejected` error, "Failed to decrypt data parameter": the string is
-  not `response.data`, or the session was created on the other environment.
+  not a session's `response.data`.
 - `notStarted` with a `rejected` error, "Checkout session not found or already
   processed": the session was paid already. A session is single use.
 - `notStarted` with a `configuration` error, "none of the requested payment methods is

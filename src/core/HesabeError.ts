@@ -31,8 +31,8 @@ export class HesabeError extends Error {
   }
 
   /**
-   * Hesabe refused the session: it is malformed, already used, or from the other
-   * environment. Create a new one on your server.
+   * Hesabe refused the session: the value is not a session, or the session was
+   * already paid. Create a new one on your server.
    */
   static rejected(detail: string): HesabeError {
     return new HesabeError(

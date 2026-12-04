@@ -32,11 +32,11 @@ bundles and builds the example for Android and for the iOS simulator, and instal
 package from Git into a new React Native app that it then type-checks, tests and builds.
 
 The example was driven on an Android 16 emulator against the sandbox on 4 December 2026,
-on commit `0dbd58c`, the last one that changes the SDK or the example: a KNET payment, a
-payment cancelled with Cancel and one cancelled with Android's Back button, a card
-payment in the card form through 3-D Secure, a payment that saves the card, a card saved
-without a charge, a charge on that saved card, removing a card, the method list and the
-Indirect Method page. Each payment ended on the result screen with the server's own
+on commit `0dbd58c`, the last one that changes the SDK's code or the example: a KNET
+payment, a payment cancelled with Cancel and one cancelled with Android's Back button, a
+card payment in the card form through 3-D Secure, a payment that saves the card, a card
+saved without a charge, a charge on that saved card, removing a card, the method list and
+the Indirect Method page. Each payment ended on the result screen with the server's own
 confirmation beside the SDK's. The connection was also cut while the sheet read a
 session: the sheet offered "Try again", and with the connection back the payment page
 opened. The sheet was also run in dark mode and in Arabic. A card payment left at
@@ -282,7 +282,8 @@ Direct Method.
 Check: on the sandbox, pay with KNET test card `8888880000000001`, expiry `09/30`, PIN
 `1234`. The sheet shows "Payment complete" and reports `paid`. Then pay with
 `[PaymentMethod.card]` and test card `5123450000000008`, expiry `01/39`, security code
-`100`. The card is paid in the form and the sheet reports `paid`.
+`100`. The sandbox shows a 3-D Secure emulator page: tap Submit. The card is paid in the
+form and the sheet reports `paid`.
 
 ### The seven results
 
@@ -596,7 +597,7 @@ left at 3-D Secure, not from a declined card.
 ## If something goes wrong
 
 - `notStarted` with a `rejected` error, "Failed to decrypt data parameter": the string is
-  not `response.data`, or the session was created on the other environment.
+  not a session's `response.data`.
 - `notStarted` with a `rejected` error, "Checkout session not found or already
   processed": the session was paid already. A session is single use.
 - `notStarted` with a `configuration` error, "none of the requested payment methods is
