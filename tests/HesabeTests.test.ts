@@ -322,6 +322,22 @@ test('return URLs match whatever query Hesabe adds', () => {
   expect(urls.matches('https://sandbox.hesabe.com/payment?data=9e5a')).toBe(false);
 });
 
+test("return URLs match an app's own scheme and no look-alike", () => {
+  const app = new ReturnURLs('myshop://hesabe/return');
+  expect(app.matches('myshop://hesabe/return?data=9e5a')).toBe(true);
+  expect(app.matches('MYSHOP://HESABE/return/')).toBe(true);
+  expect(app.matches('https://hesabe/return?data=9e5a')).toBe(false);
+  expect(app.matches('myshop://hesabe/other')).toBe(false);
+
+  const noHost = new ReturnURLs('myshop:/return');
+  expect(noHost.matches('myshop:/return?data=9e5a')).toBe(true);
+
+  const web = new ReturnURLs('https://example.com/return');
+  expect(web.matches('https://example.com.example.net/return')).toBe(false);
+  expect(web.matches('https://example.com:8443/return')).toBe(false);
+  expect(web.matches('http://example.com/return')).toBe(false);
+});
+
 // MARK: - Pending payments
 
 test('pending payments survive until resolved', async () => {
