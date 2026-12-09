@@ -1,0 +1,5 @@
+{
+  "main": "../src/core/index.ts",
+  "react-native": "../src/core/index.ts",
+  "types": "../src/core/index.ts"
+}

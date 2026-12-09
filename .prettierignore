@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+example/android/
+example/ios/
+example/.expo/
+# Copied unchanged from the iOS SDK: Hesabe's answers and the hosted page.
+tests/Fixtures/
+hosting/apple-pay.html
+package-lock.json
+
+# The guides keep their own layout: lines of about 90 characters and compact tables.
+*.md

@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+*.tsbuildinfo
+
+# The native projects are generated: `npx expo prebuild` writes them.
+/android
+/ios
