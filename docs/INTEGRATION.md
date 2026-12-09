@@ -82,7 +82,7 @@ is installed from this repository, at the tag of the version.
 ### In a bare React Native app
 
 ```sh
-npm install github:hesabe-tech-team/api2-kit-react-native#1.0.0
+npm install github:hesabe-tech-team/api2-kit-react-native#v1.1.0
 npm install react-native-webview@14 @react-native-async-storage/async-storage@2 react-native-safe-area-context@5
 cd ios && pod install
 ```
@@ -93,7 +93,7 @@ adds nothing to the `Podfile` or to Gradle.
 ### In an Expo app
 
 ```sh
-npm install github:hesabe-tech-team/api2-kit-react-native#1.0.0
+npm install github:hesabe-tech-team/api2-kit-react-native#v1.1.0
 npx expo install react-native-webview @react-native-async-storage/async-storage react-native-safe-area-context
 ```
 
