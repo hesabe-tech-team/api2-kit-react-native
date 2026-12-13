@@ -1,6 +1,6 @@
 {
   "name": "@hesabe-pay/react-native",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Hesabe payments for React Native: KNET, cards, saved cards and Apple Pay with no keys in the app",
   "license": "MIT",
   "author": "the hesabe SDK authors",
