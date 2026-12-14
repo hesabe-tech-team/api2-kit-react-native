@@ -108,9 +108,9 @@ export class CheckoutDetails {
    */
   usesCardForm(method: PaymentMethod): boolean {
     if (!PaymentMethod.isCard(method) || this.directGateways.length === 0) return false;
-    // Hesabe's name for American Express in this list has not been seen: no account
-    // the SDK was run against has it (November 2026). The names seen are capitals
-    // with underscores, as in `UNION_PAY`, so `AMEX` and `AMERICAN_EXPRESS` both count.
+    // Hesabe lists American Express as `AMEX` (sandbox, 14 December 2026). The other
+    // names seen are capitals with underscores, as in `UNION_PAY`, so a longer
+    // `AMERICAN_EXPRESS` counts too.
     return (
       !PaymentMethod.isAmex(method) ||
       this.directCardSchemes.some((scheme) => scheme.toUpperCase().startsWith('AM'))
