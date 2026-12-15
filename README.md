@@ -32,7 +32,7 @@ bundles and builds the example for Android and for the iOS simulator, and instal
 package from Git into a new React Native app that it then type-checks, tests and builds.
 
 The example was driven on an Android 16 emulator against the sandbox on 4 December 2026,
-on commit `0dbd58c`, the last one that changes the SDK's code or the example: a KNET
+on commit `0dbd58c`, the last one that changes what the SDK or the example does: a KNET
 payment, a payment cancelled with Cancel and one cancelled with Android's Back button, a
 card payment in the card form through 3-D Secure, a payment that saves the card, a card
 saved without a charge, a charge on that saved card, removing a card, the method list and
@@ -43,6 +43,11 @@ opened. The sheet was also run in dark mode and in Arabic. A card payment left a
 3-D Secure, which the app settled as failed at its next launch, was seen on 3 December
 2026 on the code committed as `f1bce7b` and has not been repeated. The screenshots in
 the guides are from that day.
+
+On 14 December 2026, the day after Hesabe turned American Express on for the sandbox
+account, the example paid with it on the same emulator, on the code of tag `1.2.0`: from
+the method list, in the card form, and again with a test card the gateway declines. The
+server's confirmation agreed with the SDK's result both times.
 
 On an iOS simulator in GitHub Actions (iPhone 17, iOS 26.2) the example was driven
 against the sandbox on 3 December 2026, on commit `3226451`: the method list, KNET's
@@ -55,8 +60,8 @@ Not run: an iPhone or an iPad. On iOS, saved cards, the Indirect Method page, th
 payment settled at the next launch, dark mode and Arabic have not been run either: what
 these guides say about them on iOS comes from the code and from the iOS SDK. The Apple
 Pay button has not been run on a device, as [Step 5](#why-the-button-is-a-web-view)
-says. Also not run: American Express, which the sandbox lists and which was not paid
-with, a declined card, and a real banking app.
+says. Also not run: American Express on iOS, a Visa or Mastercard that is declined, and
+a real banking app.
 [What has been run](docs/HOW-IT-WORKS.md#what-has-been-run) has every run with its
 commit.
 

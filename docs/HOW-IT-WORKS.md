@@ -528,8 +528,9 @@ been set up.
 
 ## What has been run
 
-Each run names the commit it was made on. Nothing in `src`, `hosting` or `example` has
-changed since `0dbd58c`: the commits after it hold tests, CI and these guides.
+Each run names the commit it was made on. Nothing that `src`, `hosting` or `example` does
+has changed since `0dbd58c`: the commits after it hold tests, CI, these guides and one
+comment in `src`.
 
 - **On every push**, GitHub Actions type-checks, lints and tests the package, and
   bundles the example for Android and iOS. It builds the example for Android and for the
@@ -565,6 +566,16 @@ changed since `0dbd58c`: the commits after it hold tests, CI and these guides.
 | Dark mode and Arabic: the method list, the loaders, KNET paid | `paid`, SUCCESSFUL | SUCCESSFUL |
 | The connection cut while the sheet read the session | "Could not reach Hesabe" with "Try again". With the connection back, "Try again" opened KNET's page. Closed with Cancel: `canceled` | NOT_FOUND |
 
+- **Android, American Express, the code of tag `1.2.0`, 14 December 2026.** Hesabe
+  turned American Express on for the sandbox account on 13 December. The card form lists
+  it as `AMEX`, so the sheet opens the form for it, and the form asked no 3-D Secure
+  question for either test card. On the same emulator, from the method list:
+
+| Flow | The SDK reported | The server confirmed |
+|---|---|---|
+| American Express, test card `340000000002708` | `paid`, SUCCESSFUL | SUCCESSFUL |
+| American Express, test card `370000000000002`, which the test gateway declines | `failed`, FAILED | FAILED |
+
 - **Android, the hand-off to a banking app, 4 December 2026.** The code of `060cc4d` in
   a probe build, never committed, that opened a stand-in bank page in the sheet on the
   same emulator. An `intent:` link whose app was missing loaded its `https` fallback
@@ -594,8 +605,7 @@ changed since `0dbd58c`: the commits after it hold tests, CI and these guides.
   payment settled at the next launch, dark mode and Arabic have not been run either.
   What these guides say about them on iOS comes from the code and from the iOS SDK.
 - Not run: the Apple Pay button on a device, as [Apple Pay](#apple-pay) says.
-- Not run: American Express, which the sandbox lists and which was not paid with, and a
-  declined card.
+- Not run: American Express on iOS, and a Visa or Mastercard that is declined.
 - Not run: a real banking app, a page that opens a new window, an HTTP error on the
   first page, and the limit on the first page on iOS. The rules for all four are tested
   under Jest.
